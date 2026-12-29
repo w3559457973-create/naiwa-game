@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#131a1c">
+  <title>奶娃与丢你老母 · 地下水闸</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <main class="game-shell">
+    <header class="masthead">
+      <div class="title-group">
+        <span class="mark" aria-hidden="true"><i></i><i></i></span>
+        <h1>奶娃<span>与</span>丢你老母</h1>
+      </div>
+      <div class="actions">
+        <button id="pause" type="button" aria-label="暂停" title="暂停 (P)"><span aria-hidden="true" class="pause-icon"></span><span id="pause-label">暂停</span></button>
+        <button id="restart" type="button" title="重开 (R)"><span class="restart-icon" aria-hidden="true">↻</span>重开</button>
+      </div>
+    </header>
+
+    <section class="stage" id="stage" aria-label="地下水闸关卡">
+      <header class="stage-header">
+        <div class="chapter">
+          <select id="level-select" aria-label="选择关卡">
+            <option value="0">第 01 关</option>
+            <option value="1">第 02 关</option>
+            <option value="2">第 03 关</option>
+            <option value="3">第 04 关</option>
+          </select>
+          <h2 id="level-title">地下水闸</h2>
+        </div>
+        <div class="stage-stats">
+          <div class="stat"><span>水晶</span><strong id="crystals">0 / 4</strong></div>
+          <div class="stat"><span>用时</span><strong id="timer">00:00</strong></div>
+        </div>
+      </header>
+      <div class="playfield">
+        <canvas id="game" width="1200" height="560" aria-label="奶娃推进上高台，小狗钻矮洞踩踏板，两人合作打开闸门"></canvas>
+        <div id="overlay" class="overlay" hidden>
+          <div class="overlay-card">
+            <h2 id="overlay-title"></h2>
+            <p id="overlay-detail"></p>
+            <button type="button" id="overlay-action"></button>
+          </div>
+        </div>
+      </div>
+      <div class="objective" role="status"><span class="signal" aria-hidden="true"></span><span id="objective">越过水池后，奶娃按 F 推进上高台，小狗按住 ↓ 钻洞。</span></div>
+    </section>
+
+    <section class="controls" aria-label="双人键位">
+      <article class="control player-one">
+        <img src="assets/naiwa.png" alt="" class="portrait">
+        <div class="player-label"><h3>奶娃</h3><p id="naiwa-hint">可过金色池</p></div>
+        <div class="keys"><span><kbd>A</kbd><kbd>D</kbd><small>移动</small></span><span><kbd>W</kbd><small>跳跃</small></span><span class="skill"><kbd>F</kbd><small>推进</small></span></div>
+      </article>
+      <article class="control player-two">
+        <img src="assets/dog.png" alt="" class="portrait">
+        <div class="player-label"><h3>丢你老母</h3><p id="dog-hint">可过青色池</p></div>
+        <div class="keys"><span><kbd>←</kbd><kbd>→</kbd><small>移动</small></span><span><kbd>↑</kbd><small>跳跃</small></span><span class="skill"><kbd>↓</kbd><small>按住钻洞</small></span></div>
+      </article>
+    </section>
+    <p class="footnote">同一台电脑，两人同键盘游玩。</p>
+  </main>
+</body>
+</html>
