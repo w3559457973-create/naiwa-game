@@ -52,7 +52,9 @@ jobs:
              git fetch origin main
              git checkout main
              git reset --hard origin/main
-             echo "Deployed commit: $(git rev-parse --short HEAD)"
+             SHA=$(git rev-parse --short HEAD)
+             sed -i -E "s/(style\.css)(\?v=[a-zA-Z0-9._-]+)?/\1?v=${SHA}/g; s/(game\.js)(\?v=[a-zA-Z0-9._-]+)?/\1?v=${SHA}/g" index.html
+             echo "Deployed commit: ${SHA}"
              curl -fsS -o /dev/null -w "Local Nginx HTTP status: %{http_code}\n" http://127.0.0.1:8088'
 
       - name: Purge Cloudflare cache (optional)

@@ -16,6 +16,7 @@ body {
   overscroll-behavior: none;
 }
 button { font: inherit; color: inherit; cursor: pointer; }
+button, select { touch-action: manipulation; }
 button:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
 .game-shell {
   width: min(1192px, calc(100% - 48px), max(830px, calc((100dvh - 245px) * 2.14)));
@@ -298,6 +299,9 @@ kbd {
 
 /* Touch controls (hidden by default on desktop fine-pointer devices) */
 .rotate-tip { display: none; }
+.touch-controls, .touch-controls * {
+  touch-action: none;
+}
 .touch-controls {
   display: none;
   padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
@@ -437,8 +441,12 @@ body.touch-ui .footnote { display: none; }
   .stage-right { width: 100%; justify-content: space-between; }
   .controls { grid-template-columns: 1fr; }
   .control { flex-wrap: wrap; }
-  .touch-dir { width: 56px; height: 58px; }
-  .touch-jump { width: 64px; height: 64px; }
+  .touch-controls { padding: 10px clamp(6px, 2vw, 12px) calc(10px + env(safe-area-inset-bottom)); }
+  .touch-controls[data-control-mode="single"] .touch-single { gap: clamp(6px, 2vw, 12px); }
+  .touch-cluster, .touch-dpad, .touch-acts { gap: clamp(6px, 2vw, 10px); }
+  .touch-dir { width: clamp(48px, 13.5vw, 58px); min-width: 0; height: clamp(50px, 14vw, 58px); font-size: clamp(16px, 4.5vw, 20px); padding: 0; }
+  .touch-skill, .touch-switch { min-width: clamp(48px, 13.5vw, 56px); width: clamp(48px, 13.5vw, 56px); height: clamp(50px, 14vw, 56px); padding: 2px; }
+  .touch-jump { width: clamp(56px, 15.5vw, 66px); min-width: 0; height: clamp(56px, 15.5vw, 66px); padding: 0; font-size: clamp(16px, 4.5vw, 19px); }
   .touch-dual { flex-direction: column; }
   .touch-pad { width: 100%; }
 }
@@ -453,7 +461,7 @@ body.touch-ui .footnote { display: none; }
     display: flex;
     flex-direction: column;
   }
-  .masthead, .controls, .footnote, .rotate-tip { display: none !important; }
+  .masthead, .controls, .footnote, .rotate-tip, .objective { display: none !important; }
   .stage {
     flex: 1;
     display: flex;

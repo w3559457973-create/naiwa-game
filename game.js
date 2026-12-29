@@ -190,6 +190,7 @@ let progress = loadProgress();
 
 const keysHeld = new Set();
 const touchActive = new Map(); // pointerId -> action string
+const touchDpad = new Map(); // pointerId -> { dpad, prefix }
 const movementKeys = new Set(players.flatMap(player => [player.left, player.right, player.jump]));
 
 const cues = {
@@ -306,6 +307,7 @@ function addShake(magnitude, duration = 0.16) {
 function clearInputs() {
   keysHeld.clear();
   touchActive.clear();
+  touchDpad.clear();
   syncPressedButtons();
 }
 
@@ -383,7 +385,10 @@ function switchActivePlayer(targetIndex) {
   // Clear directional keys so the parked character stays still cleanly.
   keysHeld.clear();
   for (const [pid, action] of touchActive.entries()) {
-    if (action !== 'switch') touchActive.delete(pid);
+    if (action !== 'switch') {
+      touchActive.delete(pid);
+      touchDpad.delete(pid);
+    }
   }
   syncPressedButtons();
   for (const player of players) player.buffer = 0;
@@ -1937,28 +1942,35 @@ function applyTouchAction(pointerId, action) {
   }
 }
 
+ui['touch-controls'].addEventListener('touchstart', event => {
+  if (event.target.closest('.touch-btn')) event.preventDefault();
+}, { passive: false });
+
 ui['touch-controls'].addEventListener('pointerdown', event => {
   unlockAudio();
   const btn = event.target.closest('.touch-btn');
   if (!btn) return;
   event.preventDefault();
   btn.setPointerCapture?.(event.pointerId);
+  const dpad = btn.closest('[data-dpad]');
+  if (dpad && btn.classList.contains('touch-dir')) {
+    const prefix = btn.dataset.touch.split('-')[0];
+    touchDpad.set(event.pointerId, { dpad, prefix });
+  }
   applyTouchAction(event.pointerId, btn.dataset.touch);
 });
 
 ui['touch-controls'].addEventListener('pointermove', event => {
-  if (!touchActive.has(event.pointerId)) return;
-  const current = touchActive.get(event.pointerId);
-  if (!current || !(current.endsWith('-left') || current.endsWith('-right'))) return;
-  const target = document.elementFromPoint(event.clientX, event.clientY)?.closest?.('.touch-dir');
-  if (target && target.dataset.touch) {
-    const groupMatch = current.split('-')[0] === target.dataset.touch.split('-')[0];
-    if (groupMatch) applyTouchAction(event.pointerId, target.dataset.touch);
-  }
+  const drag = touchDpad.get(event.pointerId);
+  if (!drag) return;
+  const rect = drag.dpad.getBoundingClientRect();
+  const side = event.clientX < rect.left + rect.width / 2 ? 'left' : 'right';
+  applyTouchAction(event.pointerId, `${drag.prefix}-${side}`);
 });
 
 for (const evName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   ui['touch-controls'].addEventListener(evName, event => {
+    touchDpad.delete(event.pointerId);
     if (!touchActive.has(event.pointerId)) return;
     touchActive.delete(event.pointerId);
     syncPressedButtons();
