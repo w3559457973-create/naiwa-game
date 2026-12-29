@@ -2,9 +2,10 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#131a1c">
   <title>奶娃与丢你老母 · 地下水闸</title>
+  <link rel="preload" as="image" href="assets/water-sluice.webp" type="image/webp" fetchpriority="high">
   <link rel="stylesheet" href="style.css">
   <script src="game.js" defer></script>
 </head>
@@ -15,10 +16,7 @@
         <span class="mark" aria-hidden="true"><i></i><i></i></span>
         <h1>奶娃<span>与</span>丢你老母</h1>
       </div>
-      <div class="actions">
-        <button id="pause" type="button" aria-label="暂停" title="暂停 (P)"><span aria-hidden="true" class="pause-icon"></span><span id="pause-label">暂停</span></button>
-        <button id="restart" type="button" title="重开 (R)"><span class="restart-icon" aria-hidden="true">↻</span>重开</button>
-      </div>
+      <div class="masthead-meta" id="masthead-meta">双人同键盘 / 单人切换 · 4 关</div>
     </header>
 
     <section class="stage" id="stage" aria-label="地下水闸关卡">
@@ -32,37 +30,99 @@
           </select>
           <h2 id="level-title">地下水闸</h2>
         </div>
-        <div class="stage-stats">
-          <div class="stat"><span>水晶</span><strong id="crystals">0 / 4</strong></div>
-          <div class="stat"><span>用时</span><strong id="timer">00:00</strong></div>
+        <div class="stage-right">
+          <div class="stage-stats">
+            <div class="stat"><span>水晶</span><strong id="crystals">0 / 4</strong></div>
+            <div class="stat"><span>用时</span><strong id="timer">00:00</strong></div>
+          </div>
+          <div class="actions">
+            <button id="mode-toggle" type="button" aria-label="切换操作模式" title="切换单人/双人模式"><span class="mode-dot" aria-hidden="true"></span><span id="mode-label">双人</span></button>
+            <button id="mute" type="button" aria-label="静音" aria-pressed="false" title="静音 (M)">
+              <svg class="speaker-icon" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+                <path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>
+                <path class="slash" d="M22 9l-6 6M16 9l6 6"/>
+              </svg>
+              <span id="mute-label">音效</span>
+            </button>
+            <button id="pause" type="button" aria-label="暂停" title="暂停 (P)"><span aria-hidden="true" class="pause-icon"></span><span id="pause-label">暂停</span></button>
+            <button id="restart" type="button" aria-label="重开" title="重开 (R)"><span class="restart-icon" aria-hidden="true">↻</span><span class="btn-text">重开</span></button>
+          </div>
         </div>
       </header>
-      <div class="playfield">
+      <div class="playfield" id="playfield">
         <canvas id="game" width="1200" height="560" aria-label="奶娃推进上高台，小狗钻矮洞踩踏板，两人合作打开闸门"></canvas>
         <div id="overlay" class="overlay" hidden>
-          <div class="overlay-card">
+          <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+            <div id="overlay-stars" class="overlay-stars" hidden></div>
             <h2 id="overlay-title"></h2>
             <p id="overlay-detail"></p>
-            <button type="button" id="overlay-action"></button>
+            <div id="overlay-sub" class="overlay-sub" hidden></div>
+            <div class="overlay-actions">
+              <button type="button" id="overlay-secondary" class="btn-secondary" hidden></button>
+              <button type="button" id="overlay-action"></button>
+            </div>
           </div>
         </div>
       </div>
       <div class="objective" role="status"><span class="signal" aria-hidden="true"></span><span id="objective">越过水池后，奶娃按 F 推进上高台，小狗按住 ↓ 钻洞。</span></div>
+      <div class="rotate-tip" aria-hidden="true">横屏游玩画面更大 · 右下角按钮可切换控制奶娃 / 小狗</div>
+      <div id="touch-controls" class="touch-controls" data-control-mode="single" aria-label="触控按键">
+        <div class="touch-single">
+          <div class="touch-cluster touch-left" data-dpad="single">
+            <button type="button" class="touch-btn touch-dir" data-touch="single-left" aria-label="向左">◀</button>
+            <button type="button" class="touch-btn touch-dir" data-touch="single-right" aria-label="向右">▶</button>
+          </div>
+          <div class="touch-cluster touch-right">
+            <button type="button" class="touch-btn touch-switch" id="touch-switch" data-touch="switch" aria-label="切换角色">
+              <img id="touch-switch-img" src="assets/naiwa.webp" alt="" width="30" height="30">
+              <span id="touch-switch-label">奶娃</span>
+            </button>
+            <button type="button" class="touch-btn touch-skill" id="touch-skill" data-touch="single-skill" aria-label="技能">
+              <strong id="touch-skill-key">F</strong>
+              <span id="touch-skill-label">推进</span>
+            </button>
+            <button type="button" class="touch-btn touch-jump" data-touch="single-jump" aria-label="跳跃">跳</button>
+          </div>
+        </div>
+        <div class="touch-dual">
+          <div class="touch-pad touch-p1" aria-label="奶娃触控">
+            <div class="touch-dpad" data-dpad="p1">
+              <button type="button" class="touch-btn touch-dir" data-touch="p1-left" aria-label="奶娃向左">◀</button>
+              <button type="button" class="touch-btn touch-dir" data-touch="p1-right" aria-label="奶娃向右">▶</button>
+            </div>
+            <div class="touch-acts">
+              <button type="button" class="touch-btn touch-skill" data-touch="p1-skill" aria-label="奶娃推进"><strong>F</strong><span>推进</span></button>
+              <button type="button" class="touch-btn touch-jump" data-touch="p1-jump" aria-label="奶娃跳跃">跳</button>
+            </div>
+          </div>
+          <div class="touch-pad touch-p2" aria-label="小狗触控">
+            <div class="touch-dpad" data-dpad="p2">
+              <button type="button" class="touch-btn touch-dir" data-touch="p2-left" aria-label="小狗向左">◀</button>
+              <button type="button" class="touch-btn touch-dir" data-touch="p2-right" aria-label="小狗向右">▶</button>
+            </div>
+            <div class="touch-acts">
+              <button type="button" class="touch-btn touch-skill" data-touch="p2-skill" aria-label="小狗钻洞"><strong>↓</strong><span>钻洞</span></button>
+              <button type="button" class="touch-btn touch-jump" data-touch="p2-jump" aria-label="小狗跳跃">跳</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="controls" aria-label="双人键位">
-      <article class="control player-one">
-        <img src="assets/naiwa.png" alt="" class="portrait">
-        <div class="player-label"><h3>奶娃</h3><p id="naiwa-hint">可过金色池</p></div>
+      <article class="control player-one" id="card-p1" data-player="0">
+        <img src="assets/naiwa.webp" alt="" class="portrait" width="47" height="47">
+        <div class="player-label"><h3>奶娃 <span class="active-tag">控制中</span></h3><p id="naiwa-hint">可过金色池</p></div>
         <div class="keys"><span><kbd>A</kbd><kbd>D</kbd><small>移动</small></span><span><kbd>W</kbd><small>跳跃</small></span><span class="skill"><kbd>F</kbd><small>推进</small></span></div>
       </article>
-      <article class="control player-two">
-        <img src="assets/dog.png" alt="" class="portrait">
-        <div class="player-label"><h3>丢你老母</h3><p id="dog-hint">可过青色池</p></div>
-        <div class="keys"><span><kbd>←</kbd><kbd>→</kbd><small>移动</small></span><span><kbd>↑</kbd><small>跳跃</small></span><span class="skill"><kbd>↓</kbd><small>按住钻洞</small></span></div>
+      <article class="control player-two" id="card-p2" data-player="1">
+        <img src="assets/dog.webp" alt="" class="portrait" width="47" height="47">
+        <div class="player-label"><h3>丢你老母 <span class="active-tag">控制中</span></h3><p id="dog-hint">可过青色池</p></div>
+        <div class="keys"><span><kbd>←</kbd><kbd>→</kbd><small>移动</small></span><span><kbd>↑</kbd><small>跳跃</small></span><span class="skill"><kbd>↓</kbd><small>钻洞/急坠</small></span></div>
       </article>
     </section>
-    <p class="footnote">同一台电脑，两人同键盘游玩。</p>
+    <p class="footnote" id="footnote">同一台电脑，两人同键盘游玩 · 按 M 静音 · 也可切换「单人」模式。</p>
   </main>
 </body>
 </html>

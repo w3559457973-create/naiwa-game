@@ -4,27 +4,34 @@ const canvas = document.querySelector('#game');
 const ctx = canvas.getContext('2d');
 const ui = Object.fromEntries([
   'stage', 'level-select', 'level-title', 'crystals', 'timer', 'objective',
-  'naiwa-hint', 'dog-hint', 'pause', 'pause-label', 'restart', 'overlay',
-  'overlay-title', 'overlay-detail', 'overlay-action',
+  'naiwa-hint', 'dog-hint', 'mode-toggle', 'mode-label', 'mute', 'mute-label',
+  'pause', 'pause-label', 'restart', 'overlay', 'overlay-stars',
+  'overlay-title', 'overlay-detail', 'overlay-sub', 'overlay-secondary', 'overlay-action',
+  'touch-controls', 'touch-switch', 'touch-switch-img', 'touch-switch-label',
+  'touch-skill', 'touch-skill-key', 'touch-skill-label',
+  'card-p1', 'card-p2', 'footnote',
 ].map(id => [id, document.getElementById(id)]));
+
 const WIDTH = 1200;
 const HEIGHT = 560;
 const GOLD = '#ffc565';
 const MINT = '#7de8cf';
 const FLOOR = 486;
 const STEP = 1 / 120;
-const LAUGH_FRAMES = [60, 110, 170, 220, 280, 330, 390, 440, 500, 560, 610, 670, 720, 780, 830, 890];
+const LAUGH_FRAMES = [31, 57, 88, 114, 145, 171, 202, 228, 259, 290, 316, 347, 373, 404, 430, 460];
 const LAUGH_TIME = LAUGH_FRAMES.at(-1) / 1000;
 const DOG_DUCK_HEIGHT = 19;
 const LAVA = '#ff8953';
 const FROST = '#a5ebff';
 const LEAF = '#bcec81';
+const PROGRESS_KEY = 'naiwa-progress-v1';
+const MUTE_KEY = 'naiwa-muted';
 const walls = [{ x: 0, y: 0, w: 40, h: HEIGHT }, { x: 1160, y: 0, w: 40, h: HEIGHT }];
 const ceiling = { x: 40, y: 0, w: 1120, h: 91 };
 
 const levels = [
   {
-    id: 'water', title: '地下水闸', start: [{ x: 92, y: FLOOR }, { x: 156, y: FLOOR }],
+    id: 'water', title: '地下水闸', parTime: 35, start: [{ x: 92, y: FLOOR }, { x: 156, y: FLOOR }],
     description: '奶娃推进上高台，小狗钻矮洞踩踏板，两人合作打开闸门',
     platforms: [
       { x: 40, y: FLOOR, w: 253, h: 74 }, { x: 406, y: FLOOR, w: 164, h: 74 },
@@ -39,7 +46,7 @@ const levels = [
     gate: { x: 1001, y: 91, w: 17, h: 213 }, plate: { x: 1038, y: FLOOR, w: 53 },
     lever: { x: 1049, y: 264, w: 24, h: 40 },
     wire: [[1064, 360], [1009, 360], [1009, 303]],
-    signs: { thrust: [866, 269], arrow: [[782, 399], [818, 336]], crawl: [862, 438] },
+    signs: { thrust: [866, 266], arrow: [[782, 399], [818, 336]], crawl: [856, 434] },
     exits: [{ x: 1103, y: 237, w: 48, h: 67 }, { x: 1103, y: FLOOR - 56, w: 48, h: 56 }],
     crystals: [
       { x: 348, y: 453, owner: 0 }, { x: 742, y: 394, owner: 0 },
@@ -47,7 +54,7 @@ const levels = [
     ],
   },
   {
-    id: 'lava', title: '岩浆熔炉', start: [{ x: 79, y: 460 }, { x: 137, y: 460 }],
+    id: 'lava', title: '岩浆熔炉', parTime: 55, start: [{ x: 79, y: 460 }, { x: 137, y: 460 }],
     description: '趁浮台靠岸横渡岩浆，打开铁桥，避开喷口并同时踩住上下踏板',
     platforms: [
       { x: 40, y: 460, w: 169, h: 100 }, { x: 448, y: 460, w: 303, h: 100 },
@@ -62,7 +69,7 @@ const levels = [
     gate: { x: 717, y: 91, w: 17, h: 221 }, plate: { x: 650, y: 460, w: 56 },
     lever: { x: 760, y: 270, w: 24, h: 42 },
     wire: [[678, 365], [725, 365], [725, 312]],
-    signs: { thrust: [550, 286], arrow: [[477, 390], [515, 333]], crawl: [568, 483] },
+    signs: { thrust: [550, 282], arrow: [[477, 390], [515, 333]], crawl: [568, 483] },
     exits: [{ x: 1103, y: 219, w: 48, h: 67 }, { x: 1103, y: 404, w: 48, h: 56 }],
     crystals: [
       { x: 179, y: 426, owner: 0 }, { x: 598, y: 276, owner: 0 }, { x: 884, y: 216, owner: 0 },
@@ -76,7 +83,7 @@ const levels = [
     barriers: [{ x: 1016, y: 91, w: 16, h: 195 }, { x: 1016, y: 312, w: 16, h: 148 }],
   },
   {
-    id: 'ice', title: '寒晶升降井', start: [{ x: 60, y: 467 }, { x: 118, y: 467 }],
+    id: 'ice', title: '寒晶升降井', parTime: 65, start: [{ x: 60, y: 467 }, { x: 118, y: 467 }],
     description: '在冰面留出刹车距离，通过升降台和落冰，依次踩下接力踏板',
     platforms: [
       { x: 40, y: 467, w: 72, h: 93 }, { x: 112, y: 467, w: 145, h: 93, ice: true },
@@ -93,7 +100,7 @@ const levels = [
     gate: { x: 643, y: 91, w: 17, h: 215 }, plate: { x: 636, y: 453, w: 57 },
     lever: { x: 887, y: 142, w: 27, h: 42 },
     wire: [[665, 388], [651, 369], [651, 306]],
-    signs: { thrust: [519, 276], arrow: [[443, 393], [479, 331]], crawl: [540, 479] },
+    signs: { thrust: [519, 272], arrow: [[443, 393], [479, 331]], crawl: [540, 479] },
     exits: [{ x: 1102, y: 117, w: 48, h: 67 }, { x: 1102, y: 397, w: 48, h: 56 }],
     crystals: [
       { x: 298, y: 365, owner: 0 }, { x: 552, y: 272, owner: 0 },
@@ -110,8 +117,8 @@ const levels = [
     relaySeconds: 3.6,
   },
   {
-    id: 'forest', title: '缠藤古庭', start: [{ x: 74, y: 460 }, { x: 135, y: 460 }],
-    description: '小狗钻洞放下藤蔓，奶娃摆荡过断崖，两人在上下层交替开启机关',
+    id: 'forest', title: '缠藤古庭', parTime: 70, start: [{ x: 74, y: 460 }, { x: 135, y: 460 }],
+    description: '小狗钻洞放下藤蔓，奶娃跳上藤蔓摆荡过断崖，两人在上下层交替开启机关',
     platforms: [
       { x: 40, y: 460, w: 630, h: 100 }, { x: 399, y: 313, w: 90, h: 22 },
       { x: 756, y: 290, w: 143, h: 24 }, { x: 1025, y: 276, w: 135, h: 27 },
@@ -122,7 +129,7 @@ const levels = [
     gate: { x: 440, y: 91, w: 17, h: 222 }, plate: { x: 458, y: 460, w: 63 },
     lever: { x: 788, y: 249, w: 23, h: 41 },
     wire: [[489, 371], [448, 344], [448, 310]],
-    signs: { thrust: [294, 278], arrow: [[224, 392], [268, 333]], crawl: [340, 480] },
+    signs: { thrust: [294, 276], arrow: [[224, 392], [268, 333]], crawl: [340, 480] },
     exits: [{ x: 1103, y: 209, w: 48, h: 67 }, { x: 1103, y: 404, w: 48, h: 56 }],
     crystals: [
       { x: 192, y: 428, owner: 0 }, { x: 336, y: 277, owner: 0 }, { x: 620, y: 326, owner: 0 },
@@ -147,12 +154,18 @@ const ropes = [
 ];
 
 const players = [
-  { label: '奶娃', color: GOLD, w: 31, standingH: 37, left: 'KeyA', right: 'KeyD', jump: 'KeyW', url: 'assets/naiwa.png', crop: [150, 43, 792, 951], drawH: 62 },
-  { label: '小狗', color: MINT, w: 31, standingH: 33, left: 'ArrowLeft', right: 'ArrowRight', jump: 'ArrowUp', url: 'assets/dog.png', crop: [108, 19, 1025, 1232], drawH: 51 },
+  { label: '奶娃', color: GOLD, w: 31, standingH: 37, left: 'KeyA', right: 'KeyD', jump: 'KeyW', url: 'assets/naiwa.webp', crop: [38, 11, 198, 238], drawH: 62 },
+  { label: '小狗', color: MINT, w: 31, standingH: 33, left: 'ArrowLeft', right: 'ArrowRight', jump: 'ArrowUp', url: 'assets/dog.webp', crop: [22, 4, 209, 251], drawH: 51 },
 ];
 const [naiwa, dog] = players;
 const laughImage = new Image();
 laughImage.src = 'assets/naiwa-laugh.webp';
+const waterScenery = new Image();
+waterScenery.onload = () => { if (level.id === 'water') createBackdrop(); };
+waterScenery.src = 'assets/water-sluice.webp';
+const lavaScenery = new Image();
+lavaScenery.onload = () => { if (level.id === 'lava') createBackdrop(); };
+lavaScenery.src = 'assets/lava-forge.webp';
 const iceScenery = new Image();
 iceScenery.onload = () => { if (level.id === 'ice') createBackdrop(); };
 iceScenery.src = 'assets/ice-cavern.webp';
@@ -165,57 +178,276 @@ for (const player of players) {
   player.image.src = player.url;
 }
 
-const held = new Set();
-const movement = new Set(players.flatMap(player => [player.left, player.right, player.jump]));
+const queryParams = new URLSearchParams(window.location.search);
+const forceTouch = queryParams.get('touch') === '1';
+const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches || forceTouch;
+if (forceTouch) document.body.classList.add('touch-ui');
+let controlMode = isCoarsePointer ? 'single' : 'dual';
+let activePlayer = 0;
+let muted = false;
+try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch {}
+let progress = loadProgress();
+
+const keysHeld = new Set();
+const touchActive = new Map(); // pointerId -> action string
+const movementKeys = new Set(players.flatMap(player => [player.left, player.right, player.jump]));
+
 const cues = {
   laugh: new Audio('assets/laugh.wav'),
   boost: new Audio('assets/boost.wav'),
   dog: new Audio('assets/dog-reply.wav'),
 };
 for (const clip of Object.values(cues)) clip.preload = 'auto';
+
+let audioCtx = null;
+function unlockAudio() {
+  if (!audioCtx) {
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtor) audioCtx = new AudioCtor();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    void audioCtx.resume().catch(() => {});
+  }
+}
+
+function playSfx(type, extra = 0) {
+  if (muted) return;
+  if (!audioCtx || audioCtx.state !== 'running') return;
+  const now = audioCtx.currentTime;
+  const tone = (freq, endFreq, duration, gainVal = 0.08, wave = 'sine', delay = 0) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(freq, now + delay);
+    if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + delay + duration);
+    gain.gain.setValueAtTime(0.0001, now + delay);
+    gain.gain.linearRampToValueAtTime(gainVal, now + delay + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now + delay);
+    osc.stop(now + delay + duration + 0.02);
+  };
+  if (type === 'jump') tone(220, 440, 0.12, 0.06, 'triangle');
+  else if (type === 'land') tone(110, 58, 0.07, 0.045, 'sine');
+  else if (type === 'crystal') {
+    const base = 520 + extra * 58;
+    tone(base, base * 1.25, 0.09, 0.07, 'sine', 0);
+    tone(base * 1.5, base * 1.5, 0.14, 0.05, 'triangle', 0.05);
+  } else if (type === 'plate') tone(196, 262, 0.09, 0.06, 'square');
+  else if (type === 'lever') {
+    tone(294, 440, 0.1, 0.08, 'triangle', 0);
+    tone(587, 587, 0.18, 0.07, 'sine', 0.08);
+  } else if (type === 'vine') tone(320, 520, 0.08, 0.055, 'triangle');
+  else if (type === 'switch') tone(extra === 0 ? 520 : 420, extra === 0 ? 660 : 520, 0.06, 0.05, 'sine');
+  else if (type === 'fail') {
+    tone(240, 95, 0.24, 0.09, 'sawtooth', 0);
+    tone(160, 62, 0.3, 0.07, 'triangle', 0.06);
+  } else if (type === 'win') {
+    [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.22, 0.075, 'triangle', i * 0.09));
+  }
+}
+
+function loadProgress() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}');
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveProgress(id, elapsed, crystalCount, totalCrystals, parTime) {
+  const stars = 1 + (crystalCount >= totalCrystals ? 1 : 0) + (elapsed <= parTime ? 1 : 0);
+  const prev = progress[id] || { cleared: false, bestTime: Infinity, bestCrystals: 0, stars: 0 };
+  const isNewRecord = !prev.cleared || elapsed < prev.bestTime || stars > prev.stars;
+  progress[id] = {
+    cleared: true,
+    bestTime: Math.min(prev.bestTime ?? Infinity, elapsed),
+    bestCrystals: Math.max(prev.bestCrystals ?? 0, crystalCount),
+    stars: Math.max(prev.stars ?? 0, stars),
+  };
+  try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch {}
+  refreshLevelOptions();
+  return { stars, isNewRecord };
+}
+
+function refreshLevelOptions() {
+  Array.from(ui['level-select'].options).forEach((opt, i) => {
+    const lv = levels[i];
+    const rec = progress[lv.id];
+    const base = `第 ${String(i + 1).padStart(2, '0')} 关`;
+    opt.textContent = rec?.cleared ? `${base} · ${'★'.repeat(rec.stars)}${'☆'.repeat(3 - rec.stars)}` : base;
+  });
+}
+
+function formatTime(seconds) {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+
 const particles = [];
+const callouts = [];
 let state;
 let levelIndex = 0;
 let level = levels[0];
 let ambient = 0;
 let lastUI = '';
 
+function addCallout(x, y, text, color = '#f0ece2', duration = 1.25) {
+  callouts.push({ x, y, text, color, life: duration, maxLife: duration });
+}
+
+function addShake(magnitude, duration = 0.16) {
+  state.shake = Math.max(state.shake, duration);
+  state.shakeMag = Math.max(state.shakeMag, magnitude);
+}
+
+function clearInputs() {
+  keysHeld.clear();
+  touchActive.clear();
+  syncPressedButtons();
+}
+
+function syncPressedButtons() {
+  const activeSet = new Set(touchActive.values());
+  ui['touch-controls'].querySelectorAll('.touch-btn').forEach(btn => {
+    btn.classList.toggle('is-pressed', activeSet.has(btn.dataset.touch));
+  });
+}
+
+function hasTouch(action) {
+  for (const val of touchActive.values()) {
+    if (val === action) return true;
+  }
+  return false;
+}
+
+function inputLeft(index) {
+  if (controlMode === 'single') {
+    if (activePlayer !== index) return false;
+    return keysHeld.has('KeyA') || keysHeld.has('ArrowLeft') || hasTouch('single-left');
+  }
+  return keysHeld.has(players[index].left) || hasTouch(index === 0 ? 'p1-left' : 'p2-left');
+}
+
+function inputRight(index) {
+  if (controlMode === 'single') {
+    if (activePlayer !== index) return false;
+    return keysHeld.has('KeyD') || keysHeld.has('ArrowRight') || hasTouch('single-right');
+  }
+  return keysHeld.has(players[index].right) || hasTouch(index === 0 ? 'p1-right' : 'p2-right');
+}
+
+function inputDownDog() {
+  if (controlMode === 'single') {
+    if (activePlayer !== 1) return false;
+    return keysHeld.has('ArrowDown') || keysHeld.has('KeyF') || hasTouch('single-skill');
+  }
+  return keysHeld.has('ArrowDown') || hasTouch('p2-skill');
+}
+
+function syncControlModeUI() {
+  document.body.dataset.controlMode = controlMode;
+  ui['touch-controls'].dataset.controlMode = controlMode;
+  ui['touch-controls'].dataset.activePlayer = String(activePlayer);
+  ui['mode-label'].textContent = controlMode === 'single' ? '单人' : '双人';
+  ui['mode-toggle'].setAttribute('aria-label', controlMode === 'single' ? '当前单人切换模式，点击切回双人' : '当前双人模式，点击切为单人切换');
+  ui['card-p1'].classList.toggle('is-active', controlMode === 'single' && activePlayer === 0);
+  ui['card-p2'].classList.toggle('is-active', controlMode === 'single' && activePlayer === 1);
+  const current = players[activePlayer];
+  ui['touch-switch-img'].src = current.url;
+  ui['touch-switch-label'].textContent = current.label;
+  ui['touch-skill-key'].textContent = activePlayer === 0 ? 'F' : '↓';
+  ui['touch-skill-label'].textContent = activePlayer === 0 ? '推进' : '钻洞';
+  ui.footnote.textContent = controlMode === 'single'
+    ? '单人切换模式：WASD / 方向键移动 · Tab 或 空格 切换奶娃/小狗 · M 静音'
+    : '同一台电脑，两人同键盘游玩 · M 静音 · 也可点右上角切换「单人」模式。';
+}
+
+function setControlMode(nextMode) {
+  if (controlMode === nextMode) return;
+  controlMode = nextMode;
+  clearInputs();
+  for (const player of players) player.buffer = 0;
+  syncControlModeUI();
+  playSfx('switch', activePlayer);
+  lastUI = '';
+  refreshUI();
+}
+
+function switchActivePlayer(targetIndex) {
+  const next = typeof targetIndex === 'number' ? targetIndex : (activePlayer === 0 ? 1 : 0);
+  if (next === activePlayer) return;
+  activePlayer = next;
+  // Clear directional keys so the parked character stays still cleanly.
+  keysHeld.clear();
+  for (const [pid, action] of touchActive.entries()) {
+    if (action !== 'switch') touchActive.delete(pid);
+  }
+  syncPressedButtons();
+  for (const player of players) player.buffer = 0;
+  syncControlModeUI();
+  playSfx('switch', activePlayer);
+  const p = players[activePlayer];
+  addCallout(p.x + p.w / 2, p.y - 26, p.label, p.color, 0.75);
+}
+
+function setMuted(nextMuted) {
+  muted = nextMuted;
+  try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch {}
+  if (muted) stopCues();
+  ui.mute.setAttribute('aria-pressed', String(muted));
+  ui.mute.setAttribute('aria-label', muted ? '取消静音' : '静音');
+  ui['mute-label'].textContent = muted ? '静音' : '音效';
+}
+
 function selectLevel(index) {
   if (!levels[index]) return;
   levelIndex = index;
   level = levels[index];
-  document.title = `奶娃与小狗 · ${level.title}`;
+  document.title = `奶娃与丢你老母 · ${level.title}`;
   ui['level-select'].value = String(index);
   ui['level-title'].textContent = level.title;
-  ui['naiwa-hint'].textContent = level.vine ? 'W 抓藤／跳离' : index === 0 ? '可过金色池' : '走上层';
+  ui['naiwa-hint'].textContent = level.vine ? '靠近藤蔓自动抓 · W 跳离' : index === 0 ? '可过金色池' : '走上层';
   ui['dog-hint'].textContent = level.vine ? '负责下层机关' : index === 0 ? '可过青色池' : '走下层';
   ui.stage.dataset.level = level.id;
   ui.stage.setAttribute('aria-label', `${level.title}关卡`);
   canvas.setAttribute('aria-label', level.description);
+  refreshLevelOptions();
   createBackdrop();
   reset();
 }
 
 function reset(fromCheckpoint = false) {
-  held.clear();
+  clearInputs();
   stopCues();
   particles.length = 0;
+  callouts.length = 0;
   const saved = fromCheckpoint && level.checkpoint && state.latched ? state : null;
   state = {
     mode: 'playing', started: Boolean(saved), time: saved?.time ?? 0, motion: 0,
-    plate: false, latched: Boolean(saved), gateLift: Number(Boolean(saved)),
+    plate: false, prevPlate: false, latched: Boolean(saved), gateLift: Number(Boolean(saved)),
     ferry: level.ferry && { ...level.ferry },
     lift: level.lift && { ...level.lift, y: saved ? level.lift.top : level.lift.y },
     vine: level.vine && { x: level.vine.x, y: level.vine.y + level.vine.rest, vx: 0, length: saved ? level.vine.length : level.vine.rest },
     vineUsed: Boolean(saved), lowerLift: 0,
     liftReady: Boolean(saved), exitPower: false, exitLift: 0, charge: 0,
-    exitPressed: [false, false], crystals: saved?.crystals ?? new Set(), death: '',
-    deathSource: '', deathClock: 0, replyIn: 0,
+    exitPressed: [false, false], crystals: saved?.crystals ? new Set(saved.crystals) : new Set(),
+    death: '', deathSource: '', deathClock: 0, replyIn: 0,
+    shake: 0, shakeMag: 0, flash: 0,
+    usedBoost: Boolean(saved), usedCrawl: Boolean(saved),
+    winResult: null,
   };
   const spawns = saved ? level.checkpoint : level.start;
   for (const [index, player] of players.entries()) {
     const { x, y } = spawns[index];
-    Object.assign(player, { x, y: y - player.standingH, h: player.standingH, vx: 0, vy: 0, face: 1, grounded: true, grace: 0, buffer: 0, stride: 0, atExit: false, surface: null, iceTrail: 0 });
+    Object.assign(player, {
+      x, y: y - player.standingH, h: player.standingH,
+      vx: 0, vy: 0, face: 1, grounded: true, wasGrounded: true,
+      grace: 0, buffer: 0, stride: 0, atExit: false, surface: null,
+      iceTrail: 0, crawlTrail: 0, scaleX: 1, scaleY: 1,
+    });
   }
   Object.assign(naiwa, { laugh: 0, boost: 0, spentBoost: false, hanging: false, grabDelay: 0, swingMomentum: 0 });
   dog.react = 0;
@@ -224,6 +456,7 @@ function reset(fromCheckpoint = false) {
 }
 
 function playCue(name) {
+  if (muted) return;
   const clip = cues[name];
   clip.currentTime = 0;
   void clip.play().catch(() => {});
@@ -253,10 +486,10 @@ function isOn(player, surface) {
 function refreshUI() {
   const elapsed = Math.floor(state.time);
   const charge = Math.ceil(state.charge * 10) / 10;
-  const uiState = `${elapsed}/${state.crystals.size}/${state.mode}/${state.plate}/${state.liftReady}/${state.latched}/${state.exitPower}/${state.exitPressed.join()}/${charge}/${naiwa.hanging}/${state.death}`;
+  const uiState = `${elapsed}/${state.crystals.size}/${state.mode}/${state.plate}/${state.liftReady}/${state.latched}/${state.exitPower}/${state.exitPressed.join()}/${charge}/${naiwa.hanging}/${state.death}/${controlMode}/${activePlayer}`;
   if (lastUI === uiState) return;
   lastUI = uiState;
-  ui.timer.textContent = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
+  ui.timer.textContent = formatTime(elapsed);
   ui.crystals.textContent = `${state.crystals.size} / ${level.crystals.length}`;
   let objective = '越过水池后，奶娃按 F 推进上高台，小狗按住 ↓ 钻洞。';
   if (state.plate) objective = '小狗踩住踏板，奶娃去拉杆锁定闸门。';
@@ -281,8 +514,8 @@ function refreshUI() {
   }
   if (level.vine) {
     objective = '小狗钻过树根，踩住下层踏板。奶娃按 F 上石台。';
-    if (state.plate) objective = '等藤蔓摆到左边。奶娃从石台起跳，按住 W 抓藤。';
-    if (naiwa.hanging) objective = '等藤蔓摆向右边，再按 W 跳离，荡到对岸启动机关。';
+    if (state.plate) objective = '等藤蔓摆到左边。奶娃跳向藤蔓自动抓住，再按 W 荡向对岸。';
+    if (naiwa.hanging) objective = '等藤蔓摆向右边，按 W（或跳键）跳离，荡到对岸启动机关。';
     if (state.latched) objective = '根桥已铺好。小狗跳过滚刺，奶娃留在金色踏板上帮小狗开门。';
     if (state.exitPower) objective = '小狗踩亮了回程机关。奶娃看准摆刺通过上层，两人各进出口。';
   }
@@ -292,6 +525,7 @@ function refreshUI() {
   }
   if (state.mode === 'won') objective = '两人都已抵达出口。';
   if (ui.objective.textContent !== objective) ui.objective.textContent = objective;
+
   const paused = state.mode === 'paused';
   ui['pause-label'].textContent = paused ? '继续' : '暂停';
   ui.pause.setAttribute('aria-label', paused ? '继续' : '暂停');
@@ -299,14 +533,29 @@ function refreshUI() {
   ui.pause.querySelector('.pause-icon').classList.toggle('play', paused);
   ui.pause.disabled = state.mode === 'won' || state.mode === 'failed';
   ui.overlay.hidden = !paused && state.mode !== 'won';
+
   if (paused) {
+    ui['overlay-stars'].hidden = true;
+    ui['overlay-sub'].hidden = true;
+    ui['overlay-secondary'].hidden = true;
     ui['overlay-title'].textContent = '已暂停';
     ui['overlay-detail'].textContent = '按 P 或 Esc 继续';
     ui['overlay-action'].textContent = '继续游戏';
   }
   if (state.mode === 'won') {
+    const { stars, isNewRecord } = state.winResult || { stars: 1, isNewRecord: false };
+    ui['overlay-stars'].hidden = false;
+    ui['overlay-stars'].innerHTML = [1, 2, 3].map(n => `<span class="star ${n <= stars ? 'lit' : ''}">★</span>`).join('')
+      + (isNewRecord ? '<span class="record-badge">新纪录</span>' : '');
     ui['overlay-title'].textContent = '合作通关！';
     ui['overlay-detail'].textContent = `用时 ${ui.timer.textContent}　·　水晶 ${ui.crystals.textContent}`;
+    const missing = [];
+    if (state.crystals.size < level.crystals.length) missing.push('集齐全部水晶');
+    if (state.time > level.parTime) missing.push(`用时 ≤ ${level.parTime} 秒`);
+    ui['overlay-sub'].hidden = missing.length === 0;
+    ui['overlay-sub'].textContent = missing.length ? `三星目标：${missing.join(' · ')}` : '已达成三星满分！';
+    ui['overlay-secondary'].hidden = !levels[levelIndex + 1];
+    ui['overlay-secondary'].textContent = '重玩本关';
     ui['overlay-action'].textContent = levels[levelIndex + 1] ? '下一关' : '重玩本关';
   }
 }
@@ -315,7 +564,7 @@ function togglePause() {
   if (state.mode !== 'playing' && state.mode !== 'paused') return;
   state.mode = state.mode === 'paused' ? 'playing' : 'paused';
   if (state.mode === 'paused') stopCues();
-  held.clear();
+  clearInputs();
   for (const player of players) player.buffer = 0;
   refreshUI();
 }
@@ -331,8 +580,9 @@ function burst(x, y, color, count) {
 function fitDog(solids) {
   const standing = { ...dog, y: dog.y + dog.h - dog.standingH, h: dog.standingH };
   const cannotStand = dog.h === DOG_DUCK_HEIGHT && solids.some(solid => overlap(standing, solid));
-  const duck = (held.has('ArrowDown') && dog.grounded) || cannotStand;
+  const duck = (inputDownDog() && dog.grounded) || cannotStand;
   const h = duck ? DOG_DUCK_HEIGHT : dog.standingH;
+  if (duck && !state.usedCrawl) state.usedCrawl = true;
   dog.y += dog.h - h;
   dog.h = h;
   if (duck) dog.buffer = 0;
@@ -343,6 +593,7 @@ function startBoost() {
   naiwa.spentBoost = true;
   naiwa.laugh = LAUGH_TIME;
   naiwa.buffer = 0;
+  state.usedBoost = true;
   playCue('laugh');
 }
 
@@ -358,6 +609,9 @@ function advanceBoost(dt) {
   naiwa.grounded = false;
   naiwa.grace = 0;
   naiwa.buffer = 0;
+  naiwa.scaleX = 0.82;
+  naiwa.scaleY = 1.22;
+  addShake(4.2, 0.16);
   const x = naiwa.x + naiwa.w / 2 - naiwa.face * 14;
   const y = naiwa.y + naiwa.h - 13;
   for (let i = 0; i < 19; i++) {
@@ -367,13 +621,13 @@ function advanceBoost(dt) {
   state.replyIn = .32;
 }
 
-function movePlayer(player, solids, dt) {
-  const direction = Number(held.has(player.right)) - Number(held.has(player.left));
+function movePlayer(player, index, solids, dt) {
+  const direction = Number(inputRight(index)) - Number(inputLeft(index));
   const ducking = player === dog && player.h === DOG_DUCK_HEIGHT;
   const laughing = player === naiwa && player.laugh > 0;
   const boosting = player === naiwa && player.boost > 0;
   const icy = player.grounded && player.surface?.ice;
-  const maxSpeed = ducking ? 145 : boosting ? 285 : icy ? (player === dog ? 257 : 278) : 229;
+  const maxSpeed = ducking ? 185 : boosting ? 285 : icy ? (player === dog ? 257 : 278) : 229;
   const driftingFromVine = player === naiwa && player.swingMomentum > 0 && !direction;
   const drift = driftingFromVine ? player.vx : boosting && !direction ? player.face * 105 : 0;
   const target = laughing ? 0 : direction * maxSpeed + drift;
@@ -391,7 +645,10 @@ function movePlayer(player, solids, dt) {
     player.grounded = false;
     player.grace = 0;
     player.buffer = 0;
+    player.scaleX = 0.86;
+    player.scaleY = 1.16;
     burst(player.x + player.w / 2, player.y + player.h, player.color, 5);
+    playSfx('jump');
   }
   player.buffer = Math.max(0, player.buffer - dt);
 
@@ -402,7 +659,12 @@ function movePlayer(player, solids, dt) {
     if (player.vx < 0) player.x = solid.x + solid.w;
     player.vx = 0;
   }
+  const prevVy = player.vy;
+  const wasGrounded = player.grounded;
   player.vy = laughing && !player.grounded ? 0 : Math.min(650, player.vy + 1120 * dt);
+  if (player === dog && !wasGrounded && inputDownDog()) {
+    player.vy = Math.max(player.vy, 440);
+  }
   player.y += player.vy * dt;
   player.grounded = false;
   player.surface = null;
@@ -417,11 +679,28 @@ function movePlayer(player, solids, dt) {
     }
     player.vy = 0;
   }
+  if (!wasGrounded && player.grounded && prevVy > 150) {
+    player.scaleX = 1.18;
+    player.scaleY = 0.84;
+    if (prevVy > 220) {
+      burst(player.x + player.w / 2, player.y + player.h, player.color, 4);
+      playSfx('land');
+    }
+  }
+  const lerp = Math.min(1, dt * 16);
+  player.scaleX += (1 - player.scaleX) * lerp;
+  player.scaleY += (1 - player.scaleY) * lerp;
+
   if (player.grounded) player.stride += Math.abs(player.vx) * dt * .095;
   player.iceTrail = Math.max(0, player.iceTrail - dt);
   if (player.surface?.ice && Math.abs(player.vx) > 75 && player.iceTrail === 0) {
     particles.push({ x: player.x + player.w / 2, y: player.y + player.h - 2, vx: -player.vx * .35, vy: -24, life: .28, color: '#caedff' });
     player.iceTrail = .043;
+  }
+  player.crawlTrail = Math.max(0, player.crawlTrail - dt);
+  if (ducking && Math.abs(player.vx) > 35 && player.crawlTrail === 0) {
+    particles.push({ x: player.x + player.w / 2 - player.face * 8, y: player.y + player.h - 2, vx: -player.vx * .22, vy: -18, life: .22, color: `${MINT}cc` });
+    player.crawlTrail = .06;
   }
 }
 
@@ -482,18 +761,20 @@ function updateVine(dt) {
 
 function tryGrabVine() {
   const vine = state.vine;
-  if (!vine || !gateOpen() || vine.length < level.vine.length - 10 || naiwa.hanging || naiwa.grounded || naiwa.grabDelay || !held.has(naiwa.jump)) return;
+  if (!vine || !gateOpen() || vine.length < level.vine.length - 10 || naiwa.hanging || naiwa.grounded || naiwa.grabDelay) return;
   const reach = Math.hypot(vine.x - (naiwa.x + naiwa.w / 2), vine.y - (naiwa.y + 8));
-  if (reach > 37) return;
-  Object.assign(naiwa, { hanging: true, laugh: 0, boost: 0, spentBoost: false, buffer: 0, grace: 0, vy: 0 });
+  if (reach > 42) return;
+  Object.assign(naiwa, { hanging: true, laugh: 0, boost: 0, spentBoost: false, buffer: 0, grace: 0, vy: 0, scaleX: 1, scaleY: 1 });
   state.vineUsed = true;
   burst(vine.x, vine.y, LEAF, 9);
+  playSfx('vine');
 }
 
 function releaseVine() {
-  const direction = Number(held.has(naiwa.right)) - Number(held.has(naiwa.left));
+  const direction = Number(inputRight(0)) - Number(inputLeft(0));
   const vx = Math.max(-270, Math.min(270, state.vine.vx + direction * 70));
-  Object.assign(naiwa, { hanging: false, vx, vy: -401, grabDelay: .44, swingMomentum: .23, buffer: 0 });
+  Object.assign(naiwa, { hanging: false, vx, vy: -401, grabDelay: .44, swingMomentum: .23, buffer: 0, scaleX: 0.85, scaleY: 1.16 });
+  playSfx('jump');
 }
 
 function forestThorns() {
@@ -511,18 +792,30 @@ function gateCollider(gate, lift) {
 }
 
 function updateMechanisms(dt) {
+  state.prevPlate = state.plate;
   state.plate = isOn(dog, level.plate);
+  if (state.plate && !state.prevPlate) playSfx('plate');
   if (state.lift && !state.liftReady && state.plate && state.lift.y <= level.lift.top + 1 && isOn(naiwa, state.lift)) {
     state.liftReady = true;
     burst(state.lift.x + state.lift.w / 2, state.lift.y - 2, GOLD, 16);
+    addCallout(state.lift.x + state.lift.w / 2, state.lift.y - 36, '绞盘已通电', GOLD, 1.3);
+    playSfx('lever');
   }
   if (!state.latched && state.plate && (!state.lift || state.liftReady) && (!state.vine || state.vineUsed) && overlap(naiwa, level.lever)) {
     state.latched = true;
     burst(level.lever.x + level.lever.w / 2, level.lever.y + 12, MINT, 18);
+    playSfx('lever');
+    addShake(2.8, 0.14);
+    if (level.checkpoint) {
+      addCallout(level.checkpoint[0].x, level.checkpoint[0].y - 76, '检查点已激活', MINT, 1.6);
+    }
   }
   if (!level.exitPlates) return;
   const previous = state.exitPressed;
   state.exitPressed = level.exitPlates.map((plate, index) => isOn(players[index], plate));
+  state.exitPressed.forEach((p, idx) => {
+    if (p && !previous[idx]) playSfx('plate');
+  });
   let ready = state.vine ? state.exitPressed[1] : state.exitPressed.every(Boolean);
   if (level.relaySeconds && state.latched && !state.exitPower) {
     state.charge = Math.max(0, state.charge - dt);
@@ -533,6 +826,8 @@ function updateMechanisms(dt) {
     state.exitPower = true;
     state.charge = 0;
     level.exitPlates.forEach((plate, index) => burst(plate.x + plate.w / 2, plate.y - 2, players[index].color, 18));
+    playSfx('lever');
+    addShake(2.5, 0.12);
   }
   if (state.exitPower) state.exitLift = Math.min(1, state.exitLift + dt * 4);
   if (state.vine) {
@@ -544,6 +839,10 @@ function updateMechanisms(dt) {
 function update(dt) {
   if (state.mode === 'paused' || state.mode === 'won') return;
   ambient += dt;
+  state.shake = Math.max(0, state.shake - dt);
+  if (state.shake === 0) state.shakeMag = 0;
+  state.flash = Math.max(0, state.flash - dt);
+
   for (let i = particles.length - 1; i >= 0; i--) {
     const particle = particles[i];
     particle.life -= dt;
@@ -552,13 +851,22 @@ function update(dt) {
     particle.vy += 145 * dt;
     if (particle.life <= 0) particles.splice(i, 1);
   }
+  for (let i = callouts.length - 1; i >= 0; i--) {
+    const c = callouts[i];
+    c.life -= dt;
+    c.y -= 26 * dt;
+    if (c.life <= 0) callouts.splice(i, 1);
+  }
   if (state.mode === 'failed') {
     state.deathClock -= dt;
     if (state.deathClock <= 0) reset(true);
     return;
   }
   if (state.started) state.time += dt;
+  const prevVent = level.vent ? ventStage() : null;
   state.motion += dt;
+  if (level.vent && prevVent !== 'active' && ventStage() === 'active') addShake(1.6, 0.12);
+
   moveFerry();
   moveLift(dt);
   updateVine(dt);
@@ -575,8 +883,8 @@ function update(dt) {
   solids.push(...gates.filter(gate => gate.h > 1));
   fitDog(solids);
   advanceBoost(dt);
-  movePlayer(dog, solids, dt);
-  if (!naiwa.hanging) movePlayer(naiwa, solids, dt);
+  movePlayer(dog, 1, solids, dt);
+  if (!naiwa.hanging) movePlayer(naiwa, 0, solids, dt);
   tryGrabVine();
   if (naiwa.hanging) {
     naiwa.x = state.vine.x - naiwa.w / 2;
@@ -598,7 +906,12 @@ function update(dt) {
       state.death = player.label;
       state.deathSource = pricked ? '撞上了荆棘' : struck ? '被落冰砸中' : burned ? '被岩浆喷口烫到' : `掉进了${unsafe.owner === undefined ? unsafe.label : '异色池'}`;
       state.deathClock = .95;
-      burst(player.x + player.w / 2, player.y + player.h - 3, unsafe?.color ?? (pricked ? LEAF : struck ? FROST : LAVA), 26);
+      state.flash = 0.28;
+      addShake(6.5, 0.26);
+      const deathColor = unsafe?.color ?? (pricked ? LEAF : struck ? FROST : LAVA);
+      burst(player.x + player.w / 2, player.y + player.h - 3, deathColor, 26);
+      addCallout(player.x + player.w / 2, player.y - 22, `${state.deathSource}!`, '#ffae94', 0.95);
+      playSfx('fail');
       refreshUI();
       return;
     }
@@ -607,6 +920,8 @@ function update(dt) {
       if (overlap(player, { x: gem.x - 12, y: gem.y - 15, w: 24, h: 30 })) {
         state.crystals.add(id);
         burst(gem.x, gem.y, player.color, 13);
+        addCallout(gem.x, gem.y - 14, '+1', player.color, 0.72);
+        playSfx('crystal', state.crystals.size);
       }
     }
     const exit = level.exits[index];
@@ -620,7 +935,11 @@ function update(dt) {
     }
   }
   dog.react = Math.max(0, dog.react - dt);
-  if (players.every(player => player.atExit)) state.mode = 'won';
+  if (players.every(player => player.atExit)) {
+    state.mode = 'won';
+    state.winResult = saveProgress(level.id, state.time, state.crystals.size, level.crystals.length, level.parTime);
+    playSfx('win');
+  }
   refreshUI();
 }
 
@@ -664,6 +983,24 @@ function createBackdrop() {
   sky.addColorStop(1, '#182d2d');
   bg.fillStyle = sky;
   bg.fillRect(0, 0, WIDTH, HEIGHT);
+
+  if (waterScenery.complete && waterScenery.naturalWidth > 0) {
+    bg.drawImage(waterScenery, 0, 0, WIDTH, HEIGHT);
+    const haze = bg.createLinearGradient(0, 0, 0, HEIGHT);
+    haze.addColorStop(0, '#0d191b40');
+    haze.addColorStop(.58, '#10222414');
+    haze.addColorStop(1, '#0b1819c4');
+    bg.fillStyle = haze;
+    bg.fillRect(0, 0, WIDTH, HEIGHT);
+    for (const wall of walls) {
+      const face = wall.x === 0 ? wall.w : wall.x;
+      bg.fillStyle = '#0c181ab0';
+      bg.fillRect(wall.x, wall.y, wall.w, wall.h);
+      line(bg, [[face, 0], [face, HEIGHT]], '#49686055', 2);
+    }
+    return;
+  }
+
   const glow = bg.createRadialGradient(538, 243, 30, 538, 243, 459);
   glow.addColorStop(0, '#50736377');
   glow.addColorStop(1, '#29413800');
@@ -685,22 +1022,7 @@ function createBackdrop() {
     bg.strokeStyle = '#79968622';
     bg.lineWidth = 5;
     bg.stroke();
-    for (let y = top + w / 2 + 29; y < bottom; y += 38) {
-      line(bg, [[x - 8, y], [x + 9, y], [x + 9, y + 6]], '#70877925');
-      line(bg, [[x + w - 9, y + 14], [x + w + 8, y + 14]], '#70877925');
-    }
   }
-  line(bg, [[25, 160], [222, 160], [222, 209], [670, 209], [670, 105], [1175, 105]], '#101e23', 11);
-  line(bg, [[25, 157], [222, 157], [222, 206], [670, 206], [670, 102], [1175, 102]], '#647d6b43', 2);
-  line(bg, [[26, 385], [273, 385], [273, 411], [517, 411], [517, 386], [682, 386]], '#3a514c', 5);
-  for (const x of [104, 174, 341, 461, 606]) {
-    const y = x > 273 && x < 517 ? 411 : 385;
-    bg.fillStyle = '#53655b';
-    bg.fillRect(x, y - 6, 7, 12);
-  }
-  polygon(bg, [[0, 0], [1200, 0], [1200, 82], [1106, 64], [1004, 83], [957, 63], [900, 68], [856, 101], [821, 62], [759, 56], [691, 79], [638, 62], [576, 81], [507, 59], [447, 64], [416, 106], [375, 87], [337, 115], [269, 89], [214, 112], [158, 79], [113, 107], [0, 86]], '#111e22', '#40524a');
-  polygon(bg, [[0, 0], [1200, 0], [1200, 29], [1124, 17], [1031, 40], [959, 23], [871, 41], [801, 32], [725, 46], [625, 28], [544, 38], [482, 25], [414, 45], [351, 26], [226, 52], [131, 36], [57, 65], [0, 54]], '#0e171b');
-
   for (const { x, y, top } of ropes) {
     line(bg, [[x, top], [x, y - 9]], '#77877a56', 2);
     const halo = bg.createRadialGradient(x, y, 3, x, y, 78);
@@ -713,18 +1035,12 @@ function createBackdrop() {
     bg.fillRect(x - 8, y - 8, 16, 15);
     bg.fillStyle = '#ffda88';
     bg.fillRect(x - 5, y - 4, 10, 8);
-    bg.fillStyle = '#f7e3af';
-    bg.fillRect(x - 6, y + 1, 12, 3);
   }
-
   for (const wall of walls) {
     bg.fillStyle = '#182426';
     bg.fillRect(wall.x, wall.y, wall.w, wall.h);
     bg.fillStyle = '#32413c';
     bg.fillRect(wall.x === 0 ? 38 : 1160, 0, 3, HEIGHT);
-    for (let y = 10; y < HEIGHT; y += 53) {
-      line(bg, [[wall.x, y], [wall.x + 25, y + 6], [wall.x + 38, y + 2]], '#43544868');
-    }
   }
 }
 
@@ -761,30 +1077,25 @@ function createLavaBackdrop(bg) {
   bg.fillStyle = air;
   bg.fillRect(0, 0, WIDTH, HEIGHT);
 
+  if (lavaScenery.complete && lavaScenery.naturalWidth > 0) {
+    bg.drawImage(lavaScenery, 0, 0, WIDTH, HEIGHT);
+    const haze = bg.createLinearGradient(0, 0, 0, HEIGHT);
+    haze.addColorStop(0, '#150d1852');
+    haze.addColorStop(.6, '#1f121512');
+    haze.addColorStop(1, '#26100db8');
+    bg.fillStyle = haze;
+    bg.fillRect(0, 0, WIDTH, HEIGHT);
+    for (const wall of walls) {
+      const face = wall.x === 0 ? wall.w : wall.x;
+      bg.fillStyle = '#181016b8';
+      bg.fillRect(wall.x, 0, wall.w, HEIGHT);
+      line(bg, [[face, 0], [face, HEIGHT]], '#7a4a3f5e', 2);
+    }
+    return;
+  }
+
   polygon(bg, [[0, 184], [108, 154], [141, 207], [197, 200], [263, 280], [295, 209], [368, 139], [420, 225], [473, 258], [521, 208], [598, 189], [661, 254], [709, 273], [793, 164], [864, 219], [894, 172], [957, 225], [1024, 165], [1200, 143], [1200, 560], [0, 560]], '#482b33');
   polygon(bg, [[0, 361], [119, 329], [200, 411], [262, 323], [290, 361], [329, 385], [409, 339], [477, 385], [547, 347], [659, 404], [744, 365], [804, 434], [874, 368], [945, 411], [1018, 353], [1200, 304], [1200, 560], [0, 560]], '#35242c');
-
-  for (const [x, y, w] of [[327, 165, 25], [420, 238, 13], [864, 186, 35]]) {
-    const heat = bg.createRadialGradient(x, 423, 20, x, 423, 190);
-    heat.addColorStop(0, '#ee693566');
-    heat.addColorStop(1, '#ee693500');
-    bg.fillStyle = heat;
-    bg.fillRect(x - 190, 213, 380, 347);
-    polygon(bg, [[x - w / 2, y], [x + w / 2, y + 14], [x + w * .37, 430], [x + w, 522], [x - w, 522], [x - w * .25, 364]], '#b65b3e93');
-    line(bg, [[x + 3, y + 15], [x, 333], [x + 2, 427], [x + 7, 516]], '#ffad6c99', 3);
-  }
-
-  polygon(bg, [[0, 0], [1200, 0], [1200, 80], [1128, 112], [1089, 78], [1048, 92], [992, 70], [929, 85], [890, 126], [839, 94], [798, 92], [743, 69], [691, 83], [622, 124], [572, 96], [508, 70], [452, 82], [387, 129], [352, 93], [301, 78], [245, 112], [174, 88], [119, 118], [50, 94], [0, 120]], '#221b24', '#885448');
-  polygon(bg, [[0, 0], [1200, 0], [1200, 37], [1101, 53], [1010, 32], [910, 56], [813, 35], [739, 43], [622, 60], [518, 41], [428, 55], [318, 40], [209, 65], [103, 48], [0, 71]], '#18141c');
-
-  for (const [x, y] of [[140, 244], [484, 271], [659, 217], [1074, 195]]) {
-    line(bg, [[x, 75], [x, y - 8]], '#8b615255', 2);
-    bg.fillStyle = '#291b22';
-    bg.fillRect(x - 10, y - 8, 20, 16);
-    bg.fillStyle = '#f09b60';
-    bg.fillRect(x - 6, y - 3, 12, 6);
-  }
-
   for (const wall of walls) {
     bg.fillStyle = '#241b23';
     bg.fillRect(wall.x, 0, wall.w, HEIGHT);
@@ -818,6 +1129,98 @@ function createIceBackdrop(bg) {
     bg.fillRect(side.x, 0, side.w, HEIGHT);
     line(bg, [[face, 0], [face, HEIGHT]], '#528aa44c', 2);
   }
+}
+
+function drawKeyBadge(key, label, x, y, color, dimmed = false) {
+  ctx.save();
+  ctx.globalAlpha = dimmed ? 0.36 : 0.94;
+  ctx.font = '700 11px "Microsoft YaHei UI", "PingFang SC", sans-serif';
+  const labelW = ctx.measureText(label).width;
+  const keyW = Math.max(18, ctx.measureText(key).width + 9);
+  const pad = 6;
+  const totalW = pad + keyW + 5 + labelW + pad;
+  const h = 22;
+  const rx = x - totalW / 2;
+  const ry = y - h / 2;
+  ctx.fillStyle = '#0e191bd9';
+  ctx.strokeStyle = `${color}80`;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(rx, ry, totalW, h, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = `${color}28`;
+  ctx.strokeStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(rx + pad, ry + 3, keyW, h - 6, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '800 11px ui-monospace, Consolas, monospace';
+  ctx.fillText(key, rx + pad + keyW / 2, y + 0.5);
+
+  ctx.fillStyle = '#edf3ef';
+  ctx.textAlign = 'left';
+  ctx.font = '700 11px "Microsoft YaHei UI", "PingFang SC", sans-serif';
+  ctx.fillText(label, rx + pad + keyW + 5, y + 0.5);
+  ctx.restore();
+}
+
+function drawStepBadge(num, label, x, y, color) {
+  ctx.save();
+  ctx.font = '700 11px "Microsoft YaHei UI", "PingFang SC", sans-serif';
+  const textW = ctx.measureText(label).width;
+  const totalW = 16 + 4 + textW;
+  const sx = x - totalW / 2;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(sx + 8, y, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#14221f';
+  ctx.font = '800 10px ui-monospace, Consolas, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(num), sx + 8, y + 0.5);
+  ctx.fillStyle = color;
+  ctx.font = '700 11px "Microsoft YaHei UI", "PingFang SC", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(label, sx + 20, y + 0.5);
+  ctx.restore();
+}
+
+function drawAnimatedWire(points, active, color = '#83dfb8', width = 2) {
+  line(ctx, points, '#132421', width + 4);
+  line(ctx, points, active ? color : '#708477', width);
+  if (!active) return;
+  let total = 0;
+  const segs = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const dx = points[i + 1][0] - points[i][0];
+    const dy = points[i + 1][1] - points[i][1];
+    const len = Math.hypot(dx, dy);
+    segs.push({ a: points[i], b: points[i + 1], len, start: total });
+    total += len;
+  }
+  if (total <= 0) return;
+  ctx.save();
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = '#ffffff';
+  for (let k = 0; k < 2; k++) {
+    const d = ((ambient * 120 + k * total / 2) % total);
+    const seg = segs.find(s => d <= s.start + s.len) || segs[segs.length - 1];
+    const t = seg.len ? (d - seg.start) / seg.len : 0;
+    const px = seg.a[0] + (seg.b[0] - seg.a[0]) * t;
+    const py = seg.a[1] + (seg.b[1] - seg.a[1]) * t;
+    ctx.beginPath();
+    ctx.arc(px, py, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 function renderPlatform({ x, y, w, h }) {
@@ -922,7 +1325,10 @@ function renderPool(pool) {
       const tall = 9 + i % 8;
       polygon(ctx, [[x + i, y + 10], [x + i + 5, y - tall], [x + i + 11, y + 10]], '#715447', '#ca9f7e');
     }
-    drawText(pool.label, x + w / 2, y + 27, color, 13);
+    ctx.save();
+    ctx.globalAlpha = 0.65;
+    drawText(pool.label, x + w / 2, y + 27, color, 11);
+    ctx.restore();
     return;
   }
   const fill = ctx.createLinearGradient(0, y, 0, y + h);
@@ -947,7 +1353,10 @@ function renderPool(pool) {
       polygon(ctx, [[x + offset - 7, y + 8], [x + offset, tip], [x + offset + 7, y + 8]], '#8fdcf7aa', '#c4efff66');
     }
   }
-  drawText(pool.label, x + w / 2, y + 36, color, 13);
+  ctx.save();
+  ctx.globalAlpha = 0.68;
+  drawText(pool.label, x + w / 2, y + 36, color, 11);
+  ctx.restore();
 }
 
 function drawText(value, x, y, color, size = 12, weight = 700) {
@@ -977,7 +1386,51 @@ function renderExit(exit, index) {
   ctx.stroke();
   ctx.restore();
   drawText(atExit ? '✓' : '◆', x + w / 2, y + 30, color, 17);
-  drawText(label, x + w / 2, y - 12, color, 12);
+  drawText(label, x + w / 2, y - 12, color, 11);
+}
+
+function renderCheckpointLanterns() {
+  if (!level.checkpoint) return;
+  const active = state.latched;
+  level.checkpoint.forEach((pt, idx) => {
+    const color = players[idx].color;
+    const x = pt.x - 10;
+    const y = pt.y;
+    // Pedestal + framed lantern beacon (muted warm ember before activation, bright glow after)
+    ctx.fillStyle = active ? '#4c665f' : '#3a4a48';
+    ctx.fillRect(x - 6, y - 5, 12, 5);
+    ctx.fillStyle = active ? '#354d47' : '#263434';
+    ctx.fillRect(x - 2.5, y - 34, 5, 29);
+    ctx.strokeStyle = active ? color : '#9db0a988';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(x - 2.5, y - 34, 5, 29);
+    ctx.save();
+    if (active) {
+      const pulse = 0.78 + 0.22 * Math.sin(ambient * 5 + idx);
+      const glow = ctx.createRadialGradient(x, y - 39, 2, x, y - 39, 30);
+      glow.addColorStop(0, `${color}${Math.round(pulse * 195).toString(16).padStart(2, '0')}`);
+      glow.addColorStop(1, `${color}00`);
+      ctx.fillStyle = glow;
+      ctx.fillRect(x - 30, y - 69, 60, 60);
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 12;
+    }
+    ctx.fillStyle = active ? color : '#8ea39d';
+    ctx.strokeStyle = active ? '#fff8df' : '#d5dfd8aa';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 46);
+    ctx.lineTo(x + 7, y - 39);
+    ctx.lineTo(x, y - 32);
+    ctx.lineTo(x - 7, y - 39);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    if (idx === 0 && !active) {
+      drawText('存', x, y - 54, '#e6ede8aa', 10);
+    }
+  });
 }
 
 function renderPlate(plate, active, color) {
@@ -1004,10 +1457,9 @@ function renderMechanism() {
   const { gate, plate, lever, wire } = level;
   const active = gateOpen();
   const wiring = [[plate.x + plate.w / 2, plate.y - 3], ...wire];
-  line(ctx, wiring, '#132421', 6);
-  line(ctx, wiring, active ? '#83dfb8' : '#708477', 2);
+  drawAnimatedWire(wiring, active, MINT, 2);
   renderPlate(plate, state.plate, MINT);
-  drawText(level.vine ? '放藤踏板' : '小狗踏板', plate.x + plate.w / 2, plate.y + 23, MINT, 13);
+  if (level.vine) drawText('放藤', plate.x + plate.w / 2, plate.y + 21, MINT, 11);
   renderGate(gate, state.gateLift, active);
   ctx.fillStyle = '#2e443d';
   const base = lever.y + lever.h - 8;
@@ -1019,8 +1471,8 @@ function renderMechanism() {
   ctx.arc(...tip, 5.5, 0, Math.PI * 2);
   ctx.fillStyle = state.latched ? MINT : '#fcad66';
   ctx.fill();
-  const label = level.vine ? (state.latched ? '根桥已铺好' : '根桥拉杆') : level.lift ? (state.latched ? '冰桥已接通' : state.liftReady ? '冰桥绞盘' : '绞盘未供电') : level.bridge ? (state.latched ? '铁桥已放下' : '铁桥拉杆') : (state.latched ? '已锁定' : '拉杆');
-  drawText(label, pivot[0], base - (level.vine ? 55 : 44), '#dbeacb', 12);
+  const label = level.vine ? (state.latched ? '已铺桥' : '根桥') : level.lift ? (state.latched ? '已接通' : state.liftReady ? '绞盘' : '未通电') : level.bridge ? (state.latched ? '已放桥' : '铁桥') : (state.latched ? '已锁定' : '拉杆');
+  drawText(label, pivot[0], base - (level.vine ? 50 : 40), state.latched ? MINT : '#dbeacb', 11);
 }
 
 function renderTunnel() {
@@ -1045,11 +1497,11 @@ function renderTunnel() {
     line(ctx, [[i, y + h - 1], [i + 4, y + h - 6]], '#87cfb6', 2);
   }
   const { crawl, thrust, arrow } = level.signs;
-  drawText('↓ 钻洞', ...crawl, MINT, 15);
-  drawText('F 推进', ...thrust, GOLD, 15);
+  drawKeyBadge('↓', '钻洞', crawl[0], crawl[1], MINT, state.usedCrawl);
+  drawKeyBadge('F', '推进', thrust[0], thrust[1], GOLD, state.usedBoost);
   const [, [ax, ay]] = arrow;
-  line(ctx, [...arrow, [ax, ay + 15]], '#ffc565a6', 2);
-  line(ctx, [[ax, ay], [ax - 13, ay + 7]], '#ffc565a6', 2);
+  line(ctx, [...arrow, [ax, ay + 15]], '#ffc56588', 2);
+  line(ctx, [[ax, ay], [ax - 13, ay + 7]], '#ffc56588', 2);
 }
 
 function renderLavaMachinery() {
@@ -1062,7 +1514,6 @@ function renderLavaMachinery() {
   ctx.fillStyle = '#ffd181';
   ctx.fillRect(state.ferry.x + 9, state.ferry.y + 4, 6, 3);
   ctx.fillRect(state.ferry.x + state.ferry.w - 15, state.ferry.y + 4, 6, 3);
-  drawText('往返浮台', 330, 398, '#efc8a9', 14);
 
   if (state.latched) {
     renderPlatform(bridge);
@@ -1080,7 +1531,7 @@ function renderLavaMachinery() {
     const blink = .45 + .28 * Math.sin(state.motion * 36);
     ctx.fillStyle = `rgba(255, 142, 69, ${blink})`;
     ctx.fillRect(vent.x, vent.y + 22, vent.w, vent.h - 22);
-    drawText('即将喷发', center, vent.y - 14, '#ffd096', 13);
+    drawText('!', center, vent.y - 12, '#ffd096', 17, 900);
   } else if (phase === 'active') {
     const jets = ctx.createLinearGradient(0, vent.y, 0, vent.y + vent.h);
     jets.addColorStop(0, '#ff77377d');
@@ -1088,14 +1539,11 @@ function renderLavaMachinery() {
     jets.addColorStop(1, '#ffda8b');
     polygon(ctx, [[vent.x, vent.y + vent.h], [vent.x + 4, vent.y + 45], [center - 8, vent.y + 12], [center + 1, vent.y], [center + 12, vent.y + 22], [vent.x + vent.w - 3, vent.y + 72], [vent.x + vent.w, vent.y + vent.h]], jets);
     line(ctx, [[center - 4, vent.y + vent.h], [center + 4, vent.y + 57], [center, vent.y + 24]], '#fff0af', 3);
-  } else {
-    drawText('岩浆喷口', center, vent.y - 14, '#e6a881', 13);
   }
 
   exitPlates.forEach((plate, index) => {
     const color = players[index].color;
     renderPlate(plate, state.exitPressed[index] || state.exitPower, color);
-    drawText('出口踏板', plate.x + plate.w / 2, plate.y + 22, color, 12);
   });
   for (const barrier of barriers) renderGate(barrier, state.exitLift, state.exitPower);
 }
@@ -1108,12 +1556,11 @@ function renderIceMachinery() {
     line(ctx, [[x, lift.top - 11], [x, lift.y + 16]], '#0a2637', 7);
     line(ctx, [[x, lift.top - 11], [x, lift.y + 16]], cable, 1.5);
   }
-  line(ctx, [[level.plate.x + level.plate.w / 2, level.plate.y + 4], [lift.x - 9, level.plate.y + 4], [lift.x - 9, lift.y + 17]], cable, 1.5);
+  drawAnimatedWire([[level.plate.x + level.plate.w / 2, level.plate.y + 4], [lift.x - 9, level.plate.y + 4], [lift.x - 9, lift.y + 17]], raised, '#98eafe', 1.5);
   const deck = state.lift;
   renderIcePlatform(deck);
   ctx.fillStyle = state.liftReady ? GOLD : raised ? FROST : '#718994';
   ctx.fillRect(deck.x + 11, deck.y + 8, deck.w - 22, 3);
-  drawText('升降台', lift.x + lift.w / 2, lift.top - 68, '#cceef9', 14);
 
   if (state.latched) {
     renderIcePlatform(bridge);
@@ -1122,7 +1569,7 @@ function renderIceMachinery() {
     line(ctx, [[bridge.x, bridge.y], [bridge.x + bridge.w, bridge.y]], '#b0eeff74', 1.5);
     ctx.setLineDash([]);
   }
-  for (const [index, trap] of fallingIce.entries()) {
+  for (const trap of fallingIce) {
     const ice = fallingIceAt(trap);
     const mid = ice.x + ice.w / 2;
     const base = bridge.y;
@@ -1145,15 +1592,13 @@ function renderIceMachinery() {
       polygon(ctx, [[mid - 2, ice.y], [ice.x + ice.w, ice.y], [mid + 1, ice.y + ice.h]], '#4c9fc2');
       ctx.restore();
     }
-    if (index === 0 && !state.latched) drawText('落冰区', 829, 477, '#b3dbe9', 11);
   }
 
   for (const [index, plate] of exitPlates.entries()) {
     const color = players[index].color;
     renderPlate(plate, state.exitPressed[index] || state.exitPower, color);
-    drawText(index === 1 ? '① 小狗先踩' : '② 奶娃接力', plate.x + plate.w / 2, plate.y + 24, color, 13);
-    const gate = barriers[index];
-    renderGate(gate, state.exitLift, state.exitPower);
+    drawStepBadge(index === 1 ? 1 : 2, index === 1 ? '先踩' : '接力', plate.x + plate.w / 2, plate.y + 23, color);
+    renderGate(barriers[index], state.exitLift, state.exitPower);
   }
   if (state.charge > 0) {
     const x = exitPlates[0].x;
@@ -1163,7 +1608,6 @@ function renderIceMachinery() {
     ctx.fillStyle = state.charge < 1 ? '#ffae8a' : GOLD;
     ctx.fillRect(x, y, 56 * state.charge / relaySeconds, 4);
   }
-  drawText('冰面', 182, 490, '#c8f5ff', 13);
 }
 
 function renderForestMachinery() {
@@ -1211,7 +1655,8 @@ function renderForestMachinery() {
   ctx.lineWidth = 3;
   ctx.stroke();
   ctx.restore();
-  drawText(naiwa.hanging ? 'W 跳离' : open ? 'W 抓藤' : '摆荡藤蔓', 608, 222, '#e3efb7', 14);
+  if (naiwa.hanging) drawKeyBadge('W', '跳离', 608, 222, GOLD, false);
+  else if (open && !state.latched) drawText('靠近自动抓藤', 608, 222, '#e3efb7cc', 11);
 
   const [pendulum, rolling] = forestThorns();
   line(ctx, [[thorn.x, thorn.y], [pendulum.x + pendulum.w / 2, pendulum.y + pendulum.h / 2]], '#c69e75', 2.5);
@@ -1235,45 +1680,69 @@ function renderForestMachinery() {
 
   const [upper, lower] = exitPlates;
   const wire = [[upper.x + upper.w * .56, upper.y + 2], [upper.x + upper.w * .56, 349], [990, 367], [990, 312]];
-  line(ctx, wire, '#203127', 5);
-  line(ctx, wire, state.exitPressed[0] || state.exitPower ? GOLD : '#8a9872', 1.5);
+  drawAnimatedWire(wire, state.exitPressed[0] || state.exitPower, GOLD, 1.5);
   renderPlate(upper, state.exitPressed[0] || state.exitPower, GOLD);
   renderPlate(lower, state.exitPower, MINT);
   renderGate(barriers[0], state.exitLift, state.exitPower);
   renderGate(barriers[1], state.lowerLift, state.exitPressed[0] || state.exitPower);
-  drawText('① 奶娃开下层门', upper.x + upper.w / 2, upper.y + 26, GOLD, 12);
-  drawText('② 小狗放上层桥', lower.x + lower.w / 2, lower.y + 23, MINT, 12);
+  drawStepBadge(1, '开门', upper.x + upper.w / 2, upper.y + 24, GOLD);
+  drawStepBadge(2, '放桥', lower.x + lower.w / 2, lower.y + 23, MINT);
 }
 
-function renderPlayer(player) {
+function renderPlayer(player, index) {
   const center = player.x + player.w / 2;
   const feet = player.y + player.h;
   const moving = player.grounded && Math.abs(player.vx) > 16;
   const ducking = player === dog && player.h === DOG_DUCK_HEIGHT;
   const laughing = player === naiwa && player.laugh > 0 && laughImage.complete && laughImage.naturalWidth > 0;
   const reacting = player === dog && dog.react > 0;
+  const isActiveSingle = controlMode === 'single' && activePlayer === index;
   const bob = moving && !ducking ? -Math.abs(Math.sin(player.stride)) * 3.2 : 0;
   const drawH = ducking ? 21 : player.drawH;
   if (state.mode === 'failed' && state.death === player.label && state.deathClock < .72) return;
+
   ctx.save();
+  // Soft faction foot ring + pulsing selection ring in single-player mode
+  const ringR = isActiveSingle ? 22 + Math.sin(ambient * 7) * 2.5 : 19;
+  ctx.strokeStyle = player.color;
+  ctx.globalAlpha = isActiveSingle ? 0.9 : 0.45;
+  ctx.lineWidth = isActiveSingle ? 2.2 : 1.3;
+  ctx.beginPath();
+  ctx.ellipse(center, feet + 1, ringR, isActiveSingle ? 5.2 : 3.8, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
   ctx.fillStyle = `${player.color}55`;
   ctx.beginPath();
-  ctx.ellipse(center, feet + 1, 18, 3, 0, 0, Math.PI * 2);
+  ctx.ellipse(center, feet + 1, 17, 3, 0, 0, Math.PI * 2);
   ctx.fill();
+
+  // Subtle colored halo behind character to clearly separate gold vs mint factions
+  const haloY = feet - drawH * 0.45;
+  const halo = ctx.createRadialGradient(center, haloY, 4, center, haloY, player === dog ? 33 : 35);
+  halo.addColorStop(0, `${player.color}${player === dog ? '52' : '30'}`);
+  halo.addColorStop(1, `${player.color}00`);
+  ctx.fillStyle = halo;
+  ctx.fillRect(center - 38, haloY - 38, 76, 76);
+
   if (laughing) {
     const time = (LAUGH_TIME - player.laugh) * 1000;
-    const frame = LAUGH_FRAMES.findIndex(end => time < end);
+    const frame = Math.max(0, Math.min(LAUGH_FRAMES.length - 1, LAUGH_FRAMES.findIndex(end => time < end)));
     ctx.translate(center, feet);
-    ctx.scale(-player.face, 1);
+    ctx.scale(-player.face * player.scaleX, player.scaleY);
     ctx.drawImage(laughImage, frame % 4 * 200, Math.floor(frame / 4) * 200, 200, 200, -33, -64, 66, 66);
   } else if (player.image.complete && player.image.naturalWidth > 0) {
     const [x, y, w, h] = player.crop;
     const drawW = (w / h) * player.drawH;
     ctx.translate(center, feet + bob + (player === naiwa && naiwa.hanging ? 12 : 0));
-    ctx.scale(player.face, 1);
+    ctx.scale(player.face * player.scaleX, player.scaleY);
     ctx.rotate(moving && !ducking ? .065 : 0);
     const squash = reacting && !ducking ? Math.sin(dog.react * 48) * 2.5 : 0;
+    if (player === dog) {
+      ctx.shadowColor = MINT;
+      ctx.shadowBlur = 10;
+    }
     ctx.drawImage(player.image, x, y, w, h, -drawW / 2 - (player === naiwa && naiwa.hanging ? 12 : 0), -drawH - squash, drawW, drawH + squash);
+    ctx.shadowBlur = 0;
   } else {
     ctx.fillStyle = player.color;
     ctx.beginPath();
@@ -1281,8 +1750,29 @@ function renderPlayer(player) {
     ctx.fill();
   }
   ctx.restore();
-  const top = feet + bob - drawH - 8;
-  if (!ducking && !(player === naiwa && naiwa.hanging)) polygon(ctx, [[center - 4, top - 4], [center + 4, top - 4], [center, top + 2]], player.color);
+
+  // Golden charge bar while 奶娃 winds up F boost
+  if (player === naiwa && naiwa.laugh > 0) {
+    const ratio = 1 - naiwa.laugh / LAUGH_TIME;
+    ctx.fillStyle = '#0f1c1d';
+    ctx.fillRect(center - 19, feet + 6, 38, 6);
+    ctx.fillStyle = GOLD;
+    ctx.fillRect(center - 18, feet + 7, 36 * ratio, 4);
+  }
+
+  // Faction chevron (stays visible for 小狗 even when crouched!)
+  const top = feet + bob - drawH - (ducking ? 6 : 8);
+  if (!(player === naiwa && naiwa.hanging)) {
+    const chevronSize = isActiveSingle ? 5.5 : 4;
+    polygon(ctx, [[center - chevronSize, top - chevronSize], [center + chevronSize, top - chevronSize], [center, top + 2]], player.color);
+    // Tiny ready dot when 奶娃's F boost is charged and available
+    if (player === naiwa && !naiwa.spentBoost && !naiwa.hanging && naiwa.laugh <= 0) {
+      ctx.fillStyle = '#fff3be';
+      ctx.beginPath();
+      ctx.arc(center + 9, top - 2, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   if (reacting) {
     const y = feet - drawH * .64;
     const x = center + player.face * 23;
@@ -1292,6 +1782,15 @@ function renderPlayer(player) {
 }
 
 function render() {
+  ctx.save();
+  if (state.shake > 0) {
+    const mag = state.shakeMag * Math.min(1, state.shake / 0.16);
+    const sx = (Math.random() * 2 - 1) * mag;
+    const sy = (Math.random() * 2 - 1) * mag;
+    ctx.translate(WIDTH / 2 + sx, HEIGHT / 2 + sy);
+    ctx.scale(1.014, 1.014);
+    ctx.translate(-WIDTH / 2, -HEIGHT / 2);
+  }
   ctx.drawImage(background, 0, 0);
   for (let i = 0; i < 39; i++) {
     const x = 55 + ((i * 139.19 + ambient * (3 + i % 4)) % 1090);
@@ -1312,6 +1811,7 @@ function render() {
   if (level.vine) renderForestMachinery();
   level.exits.forEach(renderExit);
   renderMechanism();
+  renderCheckpointLanterns();
   for (const [i, gem] of level.crystals.entries()) {
     if (state.crystals.has(i)) continue;
     const { x } = gem;
@@ -1323,7 +1823,7 @@ function render() {
     polygon(ctx, [[x, y - 10], [x + 7, y - 4], [x, y + 11]], '#16292229');
     ctx.restore();
   }
-  players.forEach(renderPlayer);
+  players.forEach((p, idx) => renderPlayer(p, idx));
   for (const particle of particles) {
     ctx.globalAlpha = Math.min(1, particle.life * 3);
     ctx.fillStyle = particle.color;
@@ -1336,51 +1836,179 @@ function render() {
     }
   }
   ctx.globalAlpha = 1;
+  for (const c of callouts) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (c.life / c.maxLife) * 1.4);
+    ctx.font = '800 13px "Microsoft YaHei UI", "PingFang SC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = '#0d1517cc';
+    ctx.strokeText(c.text, c.x, c.y);
+    ctx.fillStyle = c.color;
+    ctx.fillText(c.text, c.x, c.y);
+    ctx.restore();
+  }
+  if (state.flash > 0) {
+    ctx.fillStyle = `rgba(255, 92, 68, ${Math.min(0.28, state.flash)})`;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  }
+  ctx.restore();
+}
+
+function triggerJump(index) {
+  if (state.mode !== 'playing') return;
+  state.started = true;
+  if (index === 0 && naiwa.hanging) {
+    releaseVine();
+    return;
+  }
+  players[index].buffer = .12;
 }
 
 window.addEventListener('keydown', event => {
+  unlockAudio();
   if (event.target === ui['level-select']) return;
+  if (event.code === 'KeyM' && !event.repeat) {
+    setMuted(!muted);
+    return;
+  }
+  if (controlMode === 'single' && (event.code === 'Tab' || event.code === 'Space')) {
+    event.preventDefault();
+    if (!event.repeat && state.mode === 'playing') switchActivePlayer();
+    return;
+  }
   if (event.code === 'KeyF' || event.code === 'ArrowDown') {
     event.preventDefault();
     if (state.mode !== 'playing') return;
     state.started = true;
-    if (event.code === 'ArrowDown') held.add(event.code);
-    if (event.code === 'KeyF' && !event.repeat) startBoost();
+    if (controlMode === 'single') {
+      if (activePlayer === 0 && !event.repeat) startBoost();
+      else if (activePlayer === 1) keysHeld.add(event.code);
+    } else {
+      if (event.code === 'ArrowDown') keysHeld.add(event.code);
+      if (event.code === 'KeyF' && !event.repeat) startBoost();
+    }
     return;
   }
-  if (movement.has(event.code)) {
+  if (movementKeys.has(event.code)) {
     event.preventDefault();
     if (state.mode !== 'playing') return;
-    held.add(event.code);
+    keysHeld.add(event.code);
     state.started = true;
     if (!event.repeat) {
-      const jumper = players.find(player => player.jump === event.code);
-      if (jumper === naiwa && naiwa.hanging) {
-        releaseVine();
-        return;
+      if (controlMode === 'single') {
+        if (event.code === 'KeyW' || event.code === 'ArrowUp') triggerJump(activePlayer);
+      } else {
+        const jumperIndex = players.findIndex(player => player.jump === event.code);
+        if (jumperIndex >= 0) triggerJump(jumperIndex);
       }
-      if (jumper) jumper.buffer = .12;
     }
   }
   if (event.repeat) return;
   if (event.code === 'KeyR') reset();
   if (event.code === 'KeyP' || event.code === 'Escape') togglePause();
 });
-window.addEventListener('keyup', event => held.delete(event.code));
-window.addEventListener('blur', () => held.clear());
+window.addEventListener('keyup', event => keysHeld.delete(event.code));
+window.addEventListener('blur', clearInputs);
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearInputs(); });
+
+// Touch controls with multi-touch pointer tracking & smooth D-pad thumb-sliding
+function applyTouchAction(pointerId, action) {
+  const prev = touchActive.get(pointerId);
+  if (prev === action) return;
+  touchActive.set(pointerId, action);
+  syncPressedButtons();
+  if (!action) return;
+  if (state.mode !== 'playing') return;
+  state.started = true;
+  if (action === 'switch') {
+    switchActivePlayer();
+  } else if (action === 'single-jump') {
+    triggerJump(activePlayer);
+  } else if (action === 'p1-jump') {
+    triggerJump(0);
+  } else if (action === 'p2-jump') {
+    triggerJump(1);
+  } else if (action === 'p1-skill') {
+    startBoost();
+  } else if (action === 'single-skill' && activePlayer === 0) {
+    startBoost();
+  }
+}
+
+ui['touch-controls'].addEventListener('pointerdown', event => {
+  unlockAudio();
+  const btn = event.target.closest('.touch-btn');
+  if (!btn) return;
+  event.preventDefault();
+  btn.setPointerCapture?.(event.pointerId);
+  applyTouchAction(event.pointerId, btn.dataset.touch);
+});
+
+ui['touch-controls'].addEventListener('pointermove', event => {
+  if (!touchActive.has(event.pointerId)) return;
+  const current = touchActive.get(event.pointerId);
+  if (!current || !(current.endsWith('-left') || current.endsWith('-right'))) return;
+  const target = document.elementFromPoint(event.clientX, event.clientY)?.closest?.('.touch-dir');
+  if (target && target.dataset.touch) {
+    const groupMatch = current.split('-')[0] === target.dataset.touch.split('-')[0];
+    if (groupMatch) applyTouchAction(event.pointerId, target.dataset.touch);
+  }
+});
+
+for (const evName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  ui['touch-controls'].addEventListener(evName, event => {
+    if (!touchActive.has(event.pointerId)) return;
+    touchActive.delete(event.pointerId);
+    syncPressedButtons();
+  });
+}
+
 ui['level-select'].addEventListener('change', event => {
   selectLevel(Number(event.target.value));
   event.target.blur();
 });
-ui.pause.addEventListener('click', togglePause);
-ui.restart.addEventListener('click', () => reset());
+ui['mode-toggle'].addEventListener('click', () => {
+  unlockAudio();
+  setControlMode(controlMode === 'single' ? 'dual' : 'single');
+});
+ui.mute.addEventListener('click', () => {
+  unlockAudio();
+  setMuted(!muted);
+});
+ui.pause.addEventListener('click', () => {
+  unlockAudio();
+  togglePause();
+});
+ui.restart.addEventListener('click', () => {
+  unlockAudio();
+  reset();
+});
+ui['card-p1'].addEventListener('click', () => {
+  unlockAudio();
+  if (controlMode === 'single') switchActivePlayer(0);
+});
+ui['card-p2'].addEventListener('click', () => {
+  unlockAudio();
+  if (controlMode === 'single') switchActivePlayer(1);
+});
+ui['overlay-secondary'].addEventListener('click', () => {
+  unlockAudio();
+  reset();
+});
 ui['overlay-action'].addEventListener('click', () => {
+  unlockAudio();
   if (state.mode === 'paused') togglePause();
   if (state.mode === 'won') selectLevel(levels[levelIndex + 1] ? levelIndex + 1 : levelIndex);
 });
 
-const requestedLevel = Number(new URLSearchParams(window.location.search).get('level')) - 1;
+setMuted(muted);
+syncControlModeUI();
+refreshLevelOptions();
+const requestedLevel = Number(queryParams.get('level')) - 1;
 selectLevel(levels[requestedLevel] ? requestedLevel : 0);
+
 let previous;
 let lag = 0;
 function frame(timestamp) {
