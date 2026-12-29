@@ -4,9 +4,11 @@ const canvas = document.querySelector('#game');
 const ctx = canvas.getContext('2d');
 const ui = Object.fromEntries([
   'stage', 'level-select', 'level-title', 'crystals', 'timer', 'objective',
-  'naiwa-hint', 'dog-hint', 'mode-toggle', 'mode-label', 'mute', 'mute-label',
+  'naiwa-hint', 'dog-hint', 'mode-toggle', 'mode-label', 'cam-toggle', 'cam-label',
+  'fullscreen', 'fullscreen-label', 'mute', 'mute-label',
   'pause', 'pause-label', 'restart', 'overlay', 'overlay-stars',
-  'overlay-title', 'overlay-detail', 'overlay-sub', 'overlay-secondary', 'overlay-action',
+  'overlay-title', 'overlay-detail', 'overlay-sub', 'overlay-summary',
+  'overlay-share', 'overlay-secondary', 'overlay-action',
   'touch-controls', 'touch-switch', 'touch-switch-img', 'touch-switch-label',
   'touch-skill', 'touch-skill-key', 'touch-skill-label',
   'card-p1', 'card-p2', 'footnote',
@@ -24,6 +26,7 @@ const DOG_DUCK_HEIGHT = 19;
 const LAVA = '#ff8953';
 const FROST = '#a5ebff';
 const LEAF = '#bcec81';
+const BRASS = '#f0c478';
 const PROGRESS_KEY = 'naiwa-progress-v1';
 const MUTE_KEY = 'naiwa-muted';
 const walls = [{ x: 0, y: 0, w: 40, h: HEIGHT }, { x: 1160, y: 0, w: 40, h: HEIGHT }];
@@ -146,6 +149,37 @@ const levels = [
     exitPlates: [{ x: 824, y: 290, w: 58 }, { x: 1019, y: 460, w: 53 }],
     barriers: [{ x: 1041, y: 91, w: 16, h: 185 }, { x: 982, y: 310, w: 16, h: 150 }],
   },
+  {
+    id: 'tower', title: '古塔回廊', parTime: 80, start: [{ x: 82, y: 496 }, { x: 142, y: 496 }],
+    description: '奶娃留守一层踩金板开门，小狗领路盘旋上二层拉杆铺桥，两人协作登顶古塔',
+    platforms: [
+      { x: 40, y: 496, w: 280, h: 64 }, { x: 440, y: 496, w: 720, h: 64 },
+      { x: 1045, y: 426, w: 115, h: 18 },
+      { x: 760, y: 356, w: 265, h: 20 }, { x: 40, y: 356, w: 590, h: 20 },
+      { x: 40, y: 286, w: 115, h: 18 },
+      { x: 185, y: 216, w: 975, h: 20 },
+    ],
+    tunnel: [{ x: 790, y: 356, w: 125, h: 116 }],
+    pools: [{ x: 320, y: 496, w: 120, h: 64, owner: 1, color: MINT, dark: '#256862', label: '青色池' }],
+    plateOwner: 0, dogLever: true,
+    gate: { x: 390, y: 236, w: 17, h: 120 }, plate: { x: 560, y: 496, w: 58 },
+    lever: { x: 240, y: 314, w: 24, h: 42 },
+    wire: [[589, 430], [398, 430], [398, 356]],
+    signs: { thrust: [695, 396], arrow: [[668, 474], [692, 422]], crawl: [852, 456] },
+    exits: [{ x: 1028, y: 149, w: 48, h: 67 }, { x: 1094, y: 160, w: 48, h: 56 }],
+    crystals: [
+      { x: 245, y: 462, owner: 0 }, { x: 695, y: 390, owner: 0 },
+      { x: 325, y: 322, owner: 0 }, { x: 550, y: 176, owner: 0 },
+      { x: 380, y: 462, owner: 1 }, { x: 852, y: 472, owner: 1 },
+      { x: 1098, y: 392, owner: 1 }, { x: 710, y: 176, owner: 1 },
+    ],
+    bridge: { x: 630, y: 426, w: 130, h: 18 },
+    towerGear: { x: 430, y: 334, w: 22, travel: 145, seconds: 2.7 },
+    fallingIce: [{ x: 470, y: 98, w: 20, travel: 83, offset: 0 }, { x: 630, y: 98, w: 20, travel: 83, offset: 1.55 }],
+    checkpoint: [{ x: 480, y: 356 }, { x: 270, y: 356 }],
+    exitPlates: [{ x: 785, y: 216, w: 54 }, { x: 868, y: 216, w: 54 }],
+    barriers: [{ x: 965, y: 91, w: 16, h: 125 }],
+  },
 ];
 
 const ropes = [
@@ -172,6 +206,9 @@ iceScenery.src = 'assets/ice-cavern.webp';
 const forestScenery = new Image();
 forestScenery.onload = () => { if (level.id === 'forest') createBackdrop(); };
 forestScenery.src = 'assets/forest-ruins.webp';
+const towerScenery = new Image();
+towerScenery.onload = () => { if (level.id === 'tower') createBackdrop(); };
+towerScenery.src = 'assets/ancient-tower.webp';
 
 for (const player of players) {
   player.image = new Image();
@@ -183,6 +220,8 @@ const forceTouch = queryParams.get('touch') === '1';
 const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches || forceTouch;
 if (forceTouch) document.body.classList.add('touch-ui');
 let controlMode = isCoarsePointer ? 'single' : 'dual';
+let cameraMode = (isCoarsePointer && Math.min(window.innerWidth, window.innerHeight) < 600) ? 'follow' : 'full';
+const camera = { x: WIDTH / 2, y: HEIGHT / 2, zoom: 1 };
 let activePlayer = 0;
 let muted = false;
 try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch {}
@@ -209,6 +248,12 @@ function unlockAudio() {
   if (audioCtx && audioCtx.state === 'suspended') {
     void audioCtx.resume().catch(() => {});
   }
+}
+
+function vibrate(pattern) {
+  try {
+    if (navigator.vibrate) navigator.vibrate(pattern);
+  } catch {}
 }
 
 function playSfx(type, extra = 0) {
@@ -273,9 +318,30 @@ function saveProgress(id, elapsed, crystalCount, totalCrystals, parTime) {
   return { stars, isNewRecord };
 }
 
+function getCampaignSummary() {
+  let clearedCount = 0;
+  let totalStars = 0;
+  let totalBestTime = 0;
+  for (const lv of levels) {
+    const rec = progress[lv.id];
+    if (rec?.cleared) {
+      clearedCount++;
+      totalStars += rec.stars || 0;
+      totalBestTime += Number.isFinite(rec.bestTime) ? rec.bestTime : 0;
+    }
+  }
+  const maxStars = levels.length * 3;
+  const rankTitle = totalStars >= maxStars ? '全三星·默契天花板'
+    : totalStars >= Math.round(maxStars * 0.8) ? '放屁推进大师'
+    : totalStars >= Math.round(maxStars * 0.53) ? '黄金搭档'
+    : '通关勇者';
+  return { clearedCount, totalStars, maxStars, totalBestTime, rankTitle };
+}
+
 function refreshLevelOptions() {
   Array.from(ui['level-select'].options).forEach((opt, i) => {
     const lv = levels[i];
+    if (!lv) return;
     const rec = progress[lv.id];
     const base = `第 ${String(i + 1).padStart(2, '0')} 关`;
     opt.textContent = rec?.cleared ? `${base} · ${'★'.repeat(rec.stars)}${'☆'.repeat(3 - rec.stars)}` : base;
@@ -285,6 +351,11 @@ function refreshLevelOptions() {
 function formatTime(seconds) {
   const s = Math.max(0, Math.floor(seconds));
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function relayWindowSeconds() {
+  if (!level.relaySeconds) return 0;
+  return controlMode === 'single' ? 5.0 : level.relaySeconds;
 }
 
 const particles = [];
@@ -304,11 +375,15 @@ function addShake(magnitude, duration = 0.16) {
   state.shakeMag = Math.max(state.shakeMag, magnitude);
 }
 
-function clearInputs() {
-  keysHeld.clear();
+function clearTouchInputs() {
   touchActive.clear();
   touchDpad.clear();
   syncPressedButtons();
+}
+
+function clearInputs() {
+  keysHeld.clear();
+  clearTouchInputs();
 }
 
 function syncPressedButtons() {
@@ -355,6 +430,8 @@ function syncControlModeUI() {
   ui['touch-controls'].dataset.activePlayer = String(activePlayer);
   ui['mode-label'].textContent = controlMode === 'single' ? '单人' : '双人';
   ui['mode-toggle'].setAttribute('aria-label', controlMode === 'single' ? '当前单人切换模式，点击切回双人' : '当前双人模式，点击切为单人切换');
+  ui['cam-label'].textContent = cameraMode === 'follow' ? '特写' : '全局';
+  ui['cam-toggle'].setAttribute('aria-pressed', String(cameraMode === 'follow'));
   ui['card-p1'].classList.toggle('is-active', controlMode === 'single' && activePlayer === 0);
   ui['card-p2'].classList.toggle('is-active', controlMode === 'single' && activePlayer === 1);
   const current = players[activePlayer];
@@ -363,8 +440,8 @@ function syncControlModeUI() {
   ui['touch-skill-key'].textContent = activePlayer === 0 ? 'F' : '↓';
   ui['touch-skill-label'].textContent = activePlayer === 0 ? '推进' : '钻洞';
   ui.footnote.textContent = controlMode === 'single'
-    ? '单人切换模式：WASD / 方向键移动 · Tab 或 空格 切换奶娃/小狗 · M 静音'
-    : '同一台电脑，两人同键盘游玩 · M 静音 · 也可点右上角切换「单人」模式。';
+    ? '单人切换模式：WASD / 方向键移动 · Tab 或 空格 切换奶娃/小狗 · C 切换视角 · M 静音'
+    : '同一台电脑，两人同键盘游玩 · C 切换视角 · M 静音 · 也可点右上角切换「单人」模式。';
 }
 
 function setControlMode(nextMode) {
@@ -374,15 +451,22 @@ function setControlMode(nextMode) {
   for (const player of players) player.buffer = 0;
   syncControlModeUI();
   playSfx('switch', activePlayer);
+  vibrate(12);
   lastUI = '';
   refreshUI();
+}
+
+function setCameraMode(nextMode) {
+  cameraMode = nextMode;
+  syncControlModeUI();
+  playSfx('switch', cameraMode === 'follow' ? 0 : 1);
+  vibrate(10);
 }
 
 function switchActivePlayer(targetIndex) {
   const next = typeof targetIndex === 'number' ? targetIndex : (activePlayer === 0 ? 1 : 0);
   if (next === activePlayer) return;
   activePlayer = next;
-  // Clear directional keys so the parked character stays still cleanly.
   keysHeld.clear();
   for (const [pid, action] of touchActive.entries()) {
     if (action !== 'switch') {
@@ -394,6 +478,7 @@ function switchActivePlayer(targetIndex) {
   for (const player of players) player.buffer = 0;
   syncControlModeUI();
   playSfx('switch', activePlayer);
+  vibrate(12);
   const p = players[activePlayer];
   addCallout(p.x + p.w / 2, p.y - 26, p.label, p.color, 0.75);
 }
@@ -407,6 +492,32 @@ function setMuted(nextMuted) {
   ui['mute-label'].textContent = muted ? '静音' : '音效';
 }
 
+function getCameraTarget() {
+  if (cameraMode !== 'follow') return { x: WIDTH / 2, y: HEIGHT / 2, zoom: 1 };
+  const zoom = 1.45;
+  const halfW = WIDTH / (2 * zoom);
+  const halfH = HEIGHT / (2 * zoom);
+  let focusX = (naiwa.x + naiwa.w / 2 + dog.x + dog.w / 2) / 2;
+  let focusY = (naiwa.y + naiwa.h / 2 + dog.y + dog.h / 2) / 2;
+  if (controlMode === 'single') {
+    const p = players[activePlayer];
+    focusX = p.x + p.w / 2;
+    focusY = p.y + p.h / 2 - 12;
+  }
+  return {
+    x: Math.max(halfW, Math.min(WIDTH - halfW, focusX)),
+    y: Math.max(halfH, Math.min(HEIGHT - halfH, focusY)),
+    zoom,
+  };
+}
+
+function snapCamera() {
+  const t = getCameraTarget();
+  camera.x = t.x;
+  camera.y = t.y;
+  camera.zoom = t.zoom;
+}
+
 function selectLevel(index) {
   if (!levels[index]) return;
   levelIndex = index;
@@ -414,8 +525,16 @@ function selectLevel(index) {
   document.title = `奶娃与丢你老母 · ${level.title}`;
   ui['level-select'].value = String(index);
   ui['level-title'].textContent = level.title;
-  ui['naiwa-hint'].textContent = level.vine ? '靠近藤蔓自动抓 · W 跳离' : index === 0 ? '可过金色池' : '走上层';
-  ui['dog-hint'].textContent = level.vine ? '负责下层机关' : index === 0 ? '可过青色池' : '走下层';
+  if (level.towerGear) {
+    ui['naiwa-hint'].textContent = '留守踩金板开门';
+    ui['dog-hint'].textContent = '领路上二层拉杆';
+  } else if (level.vine) {
+    ui['naiwa-hint'].textContent = '靠近藤蔓自动抓 · W 跳离';
+    ui['dog-hint'].textContent = '负责下层机关';
+  } else {
+    ui['naiwa-hint'].textContent = index === 0 ? '可过金色池' : '走上层';
+    ui['dog-hint'].textContent = index === 0 ? '可过青色池' : '走下层';
+  }
   ui.stage.dataset.level = level.id;
   ui.stage.setAttribute('aria-label', `${level.title}关卡`);
   canvas.setAttribute('aria-label', level.description);
@@ -456,6 +575,7 @@ function reset(fromCheckpoint = false) {
   }
   Object.assign(naiwa, { laugh: 0, boost: 0, spentBoost: false, hanging: false, grabDelay: 0, swingMomentum: 0 });
   dog.react = 0;
+  snapCamera();
   lastUI = '';
   refreshUI();
 }
@@ -509,7 +629,7 @@ function refreshUI() {
     objective = '冰面松键后还会滑行，反向可以刹车。过冰隙后，小狗钻洞，奶娃上高台。';
     if (state.plate) objective = '小狗留在踏板上。奶娃跳上升降台，先踩亮触点。';
     if (state.liftReady) objective = '升降台触点已亮。小狗继续压住踏板，奶娃按 F 冲向右上方绞盘。';
-    if (state.latched) objective = '冰桥已接通。小狗躲过落冰后先踩接力踏板，奶娃再踩上层踏板。';
+    if (state.latched) objective = `冰桥已接通。小狗躲过落冰后先踩接力踏板，奶娃在 ${relayWindowSeconds().toFixed(1)} 秒内接力。`;
     if (state.latched && !charge && state.exitPressed[1]) objective = '接力超时。小狗离开踏板后再踩一次即可重试。';
     if (charge) {
       const nextAction = state.exitPressed[0] ? '奶娃先离开上层踏板，再踩一次。' : '奶娃现在踩上层踏板。';
@@ -524,9 +644,15 @@ function refreshUI() {
     if (state.latched) objective = '根桥已铺好。小狗跳过滚刺，奶娃留在金色踏板上帮小狗开门。';
     if (state.exitPower) objective = '小狗踩亮了回程机关。奶娃看准摆刺通过上层，两人各进出口。';
   }
+  if (level.towerGear) {
+    objective = '奶娃留守一层踩住金色踏板，小狗过青色池盘旋上二层拉杆！';
+    if (state.plate) objective = '二层闸门已开！小狗跳过齿轮去拉杆，铺出中央断桥接奶娃上来。';
+    if (state.latched) objective = '中央踏板已铺好，闸门锁定！两人盘旋登顶三层，躲过落晶并同时踩板开门。';
+    if (state.exitPower) objective = '古塔顶门已开启！奶娃和丢你老母进入各自出口通关！';
+  }
   if (state.mode === 'failed') {
     const destination = level.checkpoint && state.latched ? '检查点' : '起点';
-    objective = `${state.death}${state.deathSource}。两人将回到${destination}。`;
+    objective = `${state.death}${state.deathSource}。按跳键立即回到${destination}。`;
   }
   if (state.mode === 'won') objective = '两人都已抵达出口。';
   if (ui.objective.textContent !== objective) ui.objective.textContent = objective;
@@ -542,6 +668,8 @@ function refreshUI() {
   if (paused) {
     ui['overlay-stars'].hidden = true;
     ui['overlay-sub'].hidden = true;
+    ui['overlay-summary'].hidden = true;
+    ui['overlay-share'].hidden = true;
     ui['overlay-secondary'].hidden = true;
     ui['overlay-title'].textContent = '已暂停';
     ui['overlay-detail'].textContent = '按 P 或 Esc 继续';
@@ -552,13 +680,22 @@ function refreshUI() {
     ui['overlay-stars'].hidden = false;
     ui['overlay-stars'].innerHTML = [1, 2, 3].map(n => `<span class="star ${n <= stars ? 'lit' : ''}">★</span>`).join('')
       + (isNewRecord ? '<span class="record-badge">新纪录</span>' : '');
-    ui['overlay-title'].textContent = '合作通关！';
+    ui['overlay-title'].textContent = levelIndex === levels.length - 1 ? '全塔制霸！' : '合作通关！';
     ui['overlay-detail'].textContent = `用时 ${ui.timer.textContent}　·　水晶 ${ui.crystals.textContent}`;
     const missing = [];
     if (state.crystals.size < level.crystals.length) missing.push('集齐全部水晶');
     if (state.time > level.parTime) missing.push(`用时 ≤ ${level.parTime} 秒`);
     ui['overlay-sub'].hidden = missing.length === 0;
     ui['overlay-sub'].textContent = missing.length ? `三星目标：${missing.join(' · ')}` : '已达成三星满分！';
+
+    const summary = getCampaignSummary();
+    const showCampaign = levelIndex === levels.length - 1 || summary.clearedCount === levels.length;
+    ui['overlay-summary'].hidden = !showCampaign;
+    ui['overlay-share'].hidden = !showCampaign;
+    if (showCampaign) {
+      ui['overlay-share'].textContent = '复制战绩';
+      ui['overlay-summary'].textContent = `全 ${levels.length} 关进度 ${summary.clearedCount}/${levels.length} · 总星级 ${summary.totalStars}/${summary.maxStars} ★ · 称号：${summary.rankTitle}`;
+    }
     ui['overlay-secondary'].hidden = !levels[levelIndex + 1];
     ui['overlay-secondary'].textContent = '重玩本关';
     ui['overlay-action'].textContent = levels[levelIndex + 1] ? '下一关' : '重玩本关';
@@ -617,6 +754,7 @@ function advanceBoost(dt) {
   naiwa.scaleX = 0.82;
   naiwa.scaleY = 1.22;
   addShake(4.2, 0.16);
+  vibrate(18);
   const x = naiwa.x + naiwa.w / 2 - naiwa.face * 14;
   const y = naiwa.y + naiwa.h - 13;
   for (let i = 0; i < 19; i++) {
@@ -654,6 +792,7 @@ function movePlayer(player, index, solids, dt) {
     player.scaleY = 1.16;
     burst(player.x + player.w / 2, player.y + player.h, player.color, 5);
     playSfx('jump');
+    vibrate(10);
   }
   player.buffer = Math.max(0, player.buffer - dt);
 
@@ -747,6 +886,13 @@ function fallingIceAt(trap) {
   return { x: trap.x, y, w: trap.w, h: 35, warning, active };
 }
 
+function towerGearHazard() {
+  if (!level.towerGear) return null;
+  const g = level.towerGear;
+  const gx = g.x + g.travel * (1 - Math.cos(state.motion * Math.PI * 2 / g.seconds)) / 2;
+  return { x: gx, y: g.y, w: g.w, h: g.w, rolling: true };
+}
+
 function hangingPoint(pivot, length, phase) {
   const angle = Math.sin(phase) * pivot.arc;
   return { x: pivot.x + Math.sin(angle) * length, y: pivot.y + Math.cos(angle) * length };
@@ -773,6 +919,7 @@ function tryGrabVine() {
   state.vineUsed = true;
   burst(vine.x, vine.y, LEAF, 9);
   playSfx('vine');
+  vibrate(12);
 }
 
 function releaseVine() {
@@ -780,6 +927,7 @@ function releaseVine() {
   const vx = Math.max(-270, Math.min(270, state.vine.vx + direction * 70));
   Object.assign(naiwa, { hanging: false, vx, vy: -401, grabDelay: .44, swingMomentum: .23, buffer: 0, scaleX: 0.85, scaleY: 1.16 });
   playSfx('jump');
+  vibrate(10);
 }
 
 function forestThorns() {
@@ -798,18 +946,26 @@ function gateCollider(gate, lift) {
 
 function updateMechanisms(dt) {
   state.prevPlate = state.plate;
-  state.plate = isOn(dog, level.plate);
-  if (state.plate && !state.prevPlate) playSfx('plate');
+  const platePlayer = players[level.plateOwner ?? 1];
+  state.plate = isOn(platePlayer, level.plate);
+  if (state.plate && !state.prevPlate) {
+    playSfx('plate');
+    vibrate(12);
+  }
   if (state.lift && !state.liftReady && state.plate && state.lift.y <= level.lift.top + 1 && isOn(naiwa, state.lift)) {
     state.liftReady = true;
     burst(state.lift.x + state.lift.w / 2, state.lift.y - 2, GOLD, 16);
     addCallout(state.lift.x + state.lift.w / 2, state.lift.y - 36, '绞盘已通电', GOLD, 1.3);
     playSfx('lever');
+    vibrate(20);
   }
-  if (!state.latched && state.plate && (!state.lift || state.liftReady) && (!state.vine || state.vineUsed) && overlap(naiwa, level.lever)) {
+  const leverPlayer = level.dogLever ? dog : naiwa;
+  const leverAllowed = level.dogLever ? true : state.plate;
+  if (!state.latched && leverAllowed && (!state.lift || state.liftReady) && (!state.vine || state.vineUsed) && overlap(leverPlayer, level.lever)) {
     state.latched = true;
     burst(level.lever.x + level.lever.w / 2, level.lever.y + 12, MINT, 18);
     playSfx('lever');
+    vibrate(22);
     addShake(2.8, 0.14);
     if (level.checkpoint) {
       addCallout(level.checkpoint[0].x, level.checkpoint[0].y - 76, '检查点已激活', MINT, 1.6);
@@ -819,12 +975,15 @@ function updateMechanisms(dt) {
   const previous = state.exitPressed;
   state.exitPressed = level.exitPlates.map((plate, index) => isOn(players[index], plate));
   state.exitPressed.forEach((p, idx) => {
-    if (p && !previous[idx]) playSfx('plate');
+    if (p && !previous[idx]) {
+      playSfx('plate');
+      vibrate(12);
+    }
   });
   let ready = state.vine ? state.exitPressed[1] : state.exitPressed.every(Boolean);
   if (level.relaySeconds && state.latched && !state.exitPower) {
     state.charge = Math.max(0, state.charge - dt);
-    if (state.exitPressed[1] && !previous[1]) state.charge = level.relaySeconds;
+    if (state.exitPressed[1] && !previous[1]) state.charge = relayWindowSeconds();
     ready = state.charge > 0 && state.exitPressed[0] && !previous[0];
   }
   if (state.latched && !state.exitPower && ready) {
@@ -832,6 +991,7 @@ function updateMechanisms(dt) {
     state.charge = 0;
     level.exitPlates.forEach((plate, index) => burst(plate.x + plate.w / 2, plate.y - 2, players[index].color, 18));
     playSfx('lever');
+    vibrate(22);
     addShake(2.5, 0.12);
   }
   if (state.exitPower) state.exitLift = Math.min(1, state.exitLift + dt * 4);
@@ -876,7 +1036,6 @@ function update(dt) {
   moveLift(dt);
   updateVine(dt);
 
-  // The gate doesn't close through someone holding the doorway open with their body.
   const blocked = !gateOpen() && !players.some(player => overlap(player, level.gate));
   state.gateLift += Math.max(-dt * 4, Math.min(dt * 4, Number(!blocked) - state.gateLift));
   const solids = [...walls, ceiling, ...level.platforms, ...level.pools, ...level.tunnel];
@@ -898,22 +1057,31 @@ function update(dt) {
   if (naiwa.grounded && naiwa.laugh <= 0 && naiwa.boost <= 0) naiwa.spentBoost = false;
   updateMechanisms(dt);
 
+  const camTarget = getCameraTarget();
+  const camLerp = Math.min(1, dt * 7.5);
+  camera.x += (camTarget.x - camera.x) * camLerp;
+  camera.y += (camTarget.y - camera.y) * camLerp;
+  camera.zoom += (camTarget.zoom - camera.zoom) * camLerp;
+
   const fallingIce = level.fallingIce?.map(fallingIceAt) ?? [];
   const thorns = state.vine ? forestThorns() : [];
+  const gear = towerGearHazard();
   for (const [index, player] of players.entries()) {
     const unsafe = level.pools.find(pool => pool.owner !== index && isOn(player, pool));
     const burned = level.vent && ventStage() === 'active' && overlap(player, level.vent);
     const struck = fallingIce.some(ice => ice.active && overlap(player, ice));
     const pricked = thorns.some(thorn => (!thorn.rolling || state.latched) && overlap(player, thorn));
-    if (unsafe || burned || struck || pricked) {
+    const crushed = gear && overlap(player, gear);
+    if (unsafe || burned || struck || pricked || crushed) {
       state.mode = 'failed';
       stopCues();
       state.death = player.label;
-      state.deathSource = pricked ? '撞上了荆棘' : struck ? '被落冰砸中' : burned ? '被岩浆喷口烫到' : `掉进了${unsafe.owner === undefined ? unsafe.label : '异色池'}`;
+      state.deathSource = crushed ? '撞上了铜齿轮' : pricked ? '撞上了荆棘' : struck ? (level.towerGear ? '被落晶砸中' : '被落冰砸中') : burned ? '被岩浆喷口烫到' : `掉进了${unsafe.owner === undefined ? unsafe.label : '异色池'}`;
       state.deathClock = .95;
       state.flash = 0.28;
       addShake(6.5, 0.26);
-      const deathColor = unsafe?.color ?? (pricked ? LEAF : struck ? FROST : LAVA);
+      vibrate([28, 36, 44]);
+      const deathColor = unsafe?.color ?? (crushed ? BRASS : pricked ? LEAF : struck ? (level.towerGear ? BRASS : FROST) : LAVA);
       burst(player.x + player.w / 2, player.y + player.h - 3, deathColor, 26);
       addCallout(player.x + player.w / 2, player.y - 22, `${state.deathSource}!`, '#ffae94', 0.95);
       playSfx('fail');
@@ -927,6 +1095,7 @@ function update(dt) {
         burst(gem.x, gem.y, player.color, 13);
         addCallout(gem.x, gem.y - 14, '+1', player.color, 0.72);
         playSfx('crystal', state.crystals.size);
+        vibrate(14);
       }
     }
     const exit = level.exits[index];
@@ -944,6 +1113,7 @@ function update(dt) {
     state.mode = 'won';
     state.winResult = saveProgress(level.id, state.time, state.crystals.size, level.crystals.length, level.parTime);
     playSfx('win');
+    vibrate([18, 30, 18, 30, 36]);
   }
   refreshUI();
 }
@@ -970,6 +1140,10 @@ function line(context, points, stroke, width = 1) {
 
 function createBackdrop() {
   const bg = background.getContext('2d');
+  if (level.towerGear) {
+    createTowerBackdrop(bg);
+    return;
+  }
   if (level.vine) {
     createForestBackdrop(bg);
     return;
@@ -1011,41 +1185,45 @@ function createBackdrop() {
   glow.addColorStop(1, '#29413800');
   bg.fillStyle = glow;
   bg.fillRect(0, 0, WIDTH, HEIGHT);
-
   polygon(bg, [[0, 48], [124, 82], [175, 165], [223, 123], [315, 217], [368, 387], [454, 394], [525, 317], [563, 344], [637, 218], [697, 239], [763, 168], [836, 213], [899, 132], [952, 98], [1062, 117], [1200, 49], [1200, 560], [0, 560]], '#233b3b');
-  polygon(bg, [[0, 223], [110, 273], [136, 367], [222, 329], [277, 379], [368, 358], [406, 428], [488, 396], [568, 444], [641, 395], [709, 403], [790, 336], [828, 362], [916, 313], [1015, 294], [1200, 247], [1200, 560], [0, 560]], '#1b3334');
-
-  for (const [x, top, w] of [[322, 149, 91], [535, 118, 105], [818, 99, 90], [1091, 60, 92]]) {
-    const bottom = 498;
-    bg.fillStyle = '#162b2e';
-    bg.beginPath();
-    bg.moveTo(x, bottom);
-    bg.lineTo(x, top + w / 2);
-    bg.arc(x + w / 2, top + w / 2, w / 2, Math.PI, Math.PI * 2);
-    bg.lineTo(x + w, bottom);
-    bg.fill();
-    bg.strokeStyle = '#79968622';
-    bg.lineWidth = 5;
-    bg.stroke();
-  }
-  for (const { x, y, top } of ropes) {
-    line(bg, [[x, top], [x, y - 9]], '#77877a56', 2);
-    const halo = bg.createRadialGradient(x, y, 3, x, y, 78);
-    halo.addColorStop(0, '#edca7880');
-    halo.addColorStop(.25, '#edca7824');
-    halo.addColorStop(1, '#edca7800');
-    bg.fillStyle = halo;
-    bg.fillRect(x - 78, y - 78, 156, 156);
-    bg.fillStyle = '#111b1a';
-    bg.fillRect(x - 8, y - 8, 16, 15);
-    bg.fillStyle = '#ffda88';
-    bg.fillRect(x - 5, y - 4, 10, 8);
-  }
   for (const wall of walls) {
     bg.fillStyle = '#182426';
     bg.fillRect(wall.x, wall.y, wall.w, wall.h);
-    bg.fillStyle = '#32413c';
-    bg.fillRect(wall.x === 0 ? 38 : 1160, 0, 3, HEIGHT);
+  }
+}
+
+function createTowerBackdrop(bg) {
+  const sky = bg.createLinearGradient(0, 0, 0, HEIGHT);
+  sky.addColorStop(0, '#121526');
+  sky.addColorStop(.55, '#20243d');
+  sky.addColorStop(1, '#101222');
+  bg.fillStyle = sky;
+  bg.fillRect(0, 0, WIDTH, HEIGHT);
+
+  if (towerScenery.complete && towerScenery.naturalWidth > 0) {
+    bg.drawImage(towerScenery, 0, 0, WIDTH, HEIGHT);
+    const haze = bg.createLinearGradient(0, 0, 0, HEIGHT);
+    haze.addColorStop(0, '#0d0f1d55');
+    haze.addColorStop(.55, '#13162b1c');
+    haze.addColorStop(1, '#0b0c18bd');
+    bg.fillStyle = haze;
+    bg.fillRect(0, 0, WIDTH, HEIGHT);
+  } else {
+    for (const [x, w] of [[140, 180], [420, 210], [720, 190], [990, 160]]) {
+      bg.fillStyle = '#191d33';
+      bg.beginPath();
+      bg.moveTo(x, HEIGHT);
+      bg.lineTo(x, 190);
+      bg.arc(x + w / 2, 190, w / 2, Math.PI, Math.PI * 2);
+      bg.lineTo(x + w, HEIGHT);
+      bg.fill();
+    }
+  }
+  for (const wall of walls) {
+    const face = wall.x === 0 ? wall.w : wall.x;
+    bg.fillStyle = '#0d0f1fb8';
+    bg.fillRect(wall.x, wall.y, wall.w, wall.h);
+    line(bg, [[face, 0], [face, HEIGHT]], '#7c71985e', 2);
   }
 }
 
@@ -1100,7 +1278,6 @@ function createLavaBackdrop(bg) {
   }
 
   polygon(bg, [[0, 184], [108, 154], [141, 207], [197, 200], [263, 280], [295, 209], [368, 139], [420, 225], [473, 258], [521, 208], [598, 189], [661, 254], [709, 273], [793, 164], [864, 219], [894, 172], [957, 225], [1024, 165], [1200, 143], [1200, 560], [0, 560]], '#482b33');
-  polygon(bg, [[0, 361], [119, 329], [200, 411], [262, 323], [290, 361], [329, 385], [409, 339], [477, 385], [547, 347], [659, 404], [744, 365], [804, 434], [874, 368], [945, 411], [1018, 353], [1200, 304], [1200, 560], [0, 560]], '#35242c');
   for (const wall of walls) {
     bg.fillStyle = '#241b23';
     bg.fillRect(wall.x, 0, wall.w, HEIGHT);
@@ -1230,22 +1407,23 @@ function drawAnimatedWire(points, active, color = '#83dfb8', width = 2) {
 
 function renderPlatform({ x, y, w, h }) {
   const hot = Boolean(level.ferry);
-  ctx.fillStyle = hot ? '#3c282d' : '#253834';
+  const tower = Boolean(level.towerGear);
+  ctx.fillStyle = tower ? '#2a2b46' : hot ? '#3c282d' : '#253834';
   ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = hot ? '#704a42' : '#3e5144';
+  ctx.fillStyle = tower ? '#57537c' : hot ? '#704a42' : '#3e5144';
   ctx.fillRect(x, y, w, 9);
-  ctx.fillStyle = hot ? '#bc8065' : '#82957b';
+  ctx.fillStyle = tower ? '#d9b57b' : hot ? '#bc8065' : '#82957b';
   ctx.fillRect(x, y, w, 2);
-  ctx.fillStyle = hot ? '#291d25' : '#142625';
+  ctx.fillStyle = tower ? '#1a1b2e' : hot ? '#291d25' : '#142625';
   ctx.fillRect(x, y + 9, w, Math.min(2, h - 9));
   for (let j = 0; j < Math.ceil((h - 10) / 22); j++) {
     for (let off = j % 2 ? 31 : 12; off < w; off += 44) {
       const yy = y + 10 + j * 22;
-      line(ctx, [[x + off, yy + 2], [x + off - 4, Math.min(y + h, yy + 21)]], hot ? '#1c1218aa' : '#131f21aa');
+      line(ctx, [[x + off, yy + 2], [x + off - 4, Math.min(y + h, yy + 21)]], tower ? '#131424aa' : hot ? '#1c1218aa' : '#131f21aa');
     }
-    if (j > 0) line(ctx, [[x, y + 10 + 22 * j], [x + w, y + 10 + 22 * j]], hot ? '#291c24' : '#172728');
+    if (j > 0) line(ctx, [[x, y + 10 + 22 * j], [x + w, y + 10 + 22 * j]], tower ? '#1a1b30' : hot ? '#291c24' : '#172728');
   }
-  if (h < 30) {
+  if (h < 30 && !tower) {
     for (let off = 15; off < w - 8; off += 29) {
       polygon(ctx, [[x + off, y + h], [x + off + 17, y + h], [x + off, y + h + 16]], hot ? '#302229' : '#1b2b29', hot ? '#704a42' : '#415247');
     }
@@ -1401,7 +1579,6 @@ function renderCheckpointLanterns() {
     const color = players[idx].color;
     const x = pt.x - 10;
     const y = pt.y;
-    // Pedestal + framed lantern beacon (muted warm ember before activation, bright glow after)
     ctx.fillStyle = active ? '#4c665f' : '#3a4a48';
     ctx.fillRect(x - 6, y - 5, 12, 5);
     ctx.fillStyle = active ? '#354d47' : '#263434';
@@ -1461,10 +1638,12 @@ function renderGate(gate, lift, active) {
 function renderMechanism() {
   const { gate, plate, lever, wire } = level;
   const active = gateOpen();
+  const plateColor = players[level.plateOwner ?? 1].color;
   const wiring = [[plate.x + plate.w / 2, plate.y - 3], ...wire];
-  drawAnimatedWire(wiring, active, MINT, 2);
-  renderPlate(plate, state.plate, MINT);
+  drawAnimatedWire(wiring, active, plateColor, 2);
+  renderPlate(plate, state.plate, plateColor);
   if (level.vine) drawText('放藤', plate.x + plate.w / 2, plate.y + 21, MINT, 11);
+  if (level.towerGear) drawText('奶娃开门', plate.x + plate.w / 2, plate.y + 21, GOLD, 11);
   renderGate(gate, state.gateLift, active);
   ctx.fillStyle = '#2e443d';
   const base = lever.y + lever.h - 8;
@@ -1476,26 +1655,32 @@ function renderMechanism() {
   ctx.arc(...tip, 5.5, 0, Math.PI * 2);
   ctx.fillStyle = state.latched ? MINT : '#fcad66';
   ctx.fill();
-  const label = level.vine ? (state.latched ? '已铺桥' : '根桥') : level.lift ? (state.latched ? '已接通' : state.liftReady ? '绞盘' : '未通电') : level.bridge ? (state.latched ? '已放桥' : '铁桥') : (state.latched ? '已锁定' : '拉杆');
+  const label = level.towerGear ? (state.latched ? '已铺桥' : '小狗拉杆')
+    : level.vine ? (state.latched ? '已铺桥' : '根桥')
+    : level.lift ? (state.latched ? '已接通' : state.liftReady ? '绞盘' : '未通电')
+    : level.bridge ? (state.latched ? '已放桥' : '铁桥')
+    : (state.latched ? '已锁定' : '拉杆');
   drawText(label, pivot[0], base - (level.vine ? 50 : 40), state.latched ? MINT : '#dbeacb', 11);
 }
 
 function renderTunnel() {
   const hot = Boolean(level.ferry);
+  const tower = Boolean(level.towerGear);
   for (const roof of level.tunnel) {
     const { x, y, w, h } = roof;
     const fill = ctx.createLinearGradient(0, y, 0, y + h);
-    fill.addColorStop(0, level.vine ? '#526a4c' : level.lift ? '#4a8196' : hot ? '#704a42' : '#344844');
-    fill.addColorStop(1, level.vine ? '#31473b' : level.lift ? '#233c58' : hot ? '#36252b' : '#223531');
+    fill.addColorStop(0, tower ? '#444169' : level.vine ? '#526a4c' : level.lift ? '#4a8196' : hot ? '#704a42' : '#344844');
+    fill.addColorStop(1, tower ? '#23243e' : level.vine ? '#31473b' : level.lift ? '#233c58' : hot ? '#36252b' : '#223531');
     ctx.fillStyle = fill;
     ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = '#70847775';
+    ctx.strokeStyle = tower ? '#9d8ec275' : '#70847775';
     ctx.lineWidth = 1;
     ctx.strokeRect(x + 4, y + 4, w - 8, h - 8);
-    ctx.fillStyle = hot ? '#805a4e' : '#475e53';
+    ctx.fillStyle = tower ? '#665e8a' : hot ? '#805a4e' : '#475e53';
     ctx.fillRect(x, y + h - 4, w, 4);
     if (level.lift) renderIcePlatform({ x, y, w, h: 18, ice: true });
     if (level.vine) renderForestPlatform({ x, y, w, h: 20 });
+    if (tower) renderPlatform({ x, y, w, h: 20 });
   }
   const { x, y, w, h } = level.tunnel[0];
   for (let i = x + 12; i < x + w - 5; i += 12) {
@@ -1503,10 +1688,80 @@ function renderTunnel() {
   }
   const { crawl, thrust, arrow } = level.signs;
   drawKeyBadge('↓', '钻洞', crawl[0], crawl[1], MINT, state.usedCrawl);
-  drawKeyBadge('F', '推进', thrust[0], thrust[1], GOLD, state.usedBoost);
-  const [, [ax, ay]] = arrow;
-  line(ctx, [...arrow, [ax, ay + 15]], '#ffc56588', 2);
-  line(ctx, [[ax, ay], [ax - 13, ay + 7]], '#ffc56588', 2);
+  if (!tower) {
+    drawKeyBadge('F', '推进', thrust[0], thrust[1], GOLD, state.usedBoost);
+    const [, [ax, ay]] = arrow;
+    line(ctx, [...arrow, [ax, ay + 15]], '#ffc56588', 2);
+    line(ctx, [[ax, ay], [ax - 13, ay + 7]], '#ffc56588', 2);
+  }
+}
+
+function renderTowerMachinery() {
+  const { bridge, fallingIce, exitPlates, barriers } = level;
+  if (state.latched) {
+    renderPlatform(bridge);
+  } else {
+    ctx.setLineDash([8, 6]);
+    line(ctx, [[bridge.x, bridge.y], [bridge.x + bridge.w, bridge.y]], '#e8c4887a', 2);
+    ctx.setLineDash([]);
+  }
+
+  // Rolling brass clockwork gear on Floor 2
+  const gear = towerGearHazard();
+  if (gear) {
+    const cx = gear.x + gear.w / 2;
+    const cy = gear.y + gear.h / 2;
+    const r = gear.w / 2;
+    const rot = gear.x * 0.14;
+    const teeth = Array.from({ length: 16 }, (_, i) => {
+      const a = rot + i * Math.PI / 8;
+      const len = r * (i % 2 ? 0.78 : 1.18);
+      return [cx + Math.cos(a) * len, cy + Math.sin(a) * len];
+    });
+    ctx.save();
+    ctx.shadowColor = BRASS;
+    ctx.shadowBlur = 8;
+    polygon(ctx, teeth, '#8c6036', BRASS);
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.42, 0, Math.PI * 2);
+    ctx.fillStyle = '#252640';
+    ctx.fill();
+    ctx.strokeStyle = BRASS;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Falling golden spire shards on Floor 3
+  for (const trap of fallingIce) {
+    const shard = fallingIceAt(trap);
+    const mid = shard.x + shard.w / 2;
+    const floorY = 216;
+    ctx.fillStyle = '#605a84';
+    ctx.fillRect(trap.x - 6, trap.y - 6, trap.w + 12, 5);
+    if (shard.warning) {
+      ctx.fillStyle = '#f0c47824';
+      ctx.fillRect(shard.x - 3, trap.y, shard.w + 6, floorY - trap.y);
+      const pulse = 0.65 + 0.25 * Math.sin(state.motion * 26);
+      ctx.strokeStyle = `rgba(240, 196, 120, ${pulse})`;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(shard.x - 5, floorY - 8, shard.w + 10, 6);
+      drawText('!', mid, trap.y - 12, '#ffe0a0', 15, 900);
+    }
+    if (shard.active || shard.warning) {
+      ctx.save();
+      ctx.shadowColor = BRASS;
+      ctx.shadowBlur = shard.active ? 12 : 4;
+      polygon(ctx, [[shard.x, shard.y], [shard.x + shard.w, shard.y], [mid + 1, shard.y + shard.h]], '#f2cb85', '#fff2cf');
+      polygon(ctx, [[mid - 2, shard.y], [shard.x + shard.w, shard.y], [mid + 1, shard.y + shard.h]], '#b87f3c');
+      ctx.restore();
+    }
+  }
+
+  exitPlates.forEach((plate, index) => {
+    renderPlate(plate, state.exitPressed[index] || state.exitPower, players[index].color);
+  });
+  for (const barrier of barriers) renderGate(barrier, state.exitLift, state.exitPower);
 }
 
 function renderLavaMachinery() {
@@ -1554,7 +1809,7 @@ function renderLavaMachinery() {
 }
 
 function renderIceMachinery() {
-  const { lift, bridge, fallingIce, exitPlates, barriers, relaySeconds } = level;
+  const { lift, bridge, fallingIce, exitPlates, barriers } = level;
   const raised = gateOpen();
   const cable = raised ? '#98eafe' : '#698e9c';
   for (const x of [lift.x + 15, lift.x + lift.w - 15]) {
@@ -1611,7 +1866,7 @@ function renderIceMachinery() {
     ctx.fillStyle = '#132638';
     ctx.fillRect(x - 6, y - 4, 68, 12);
     ctx.fillStyle = state.charge < 1 ? '#ffae8a' : GOLD;
-    ctx.fillRect(x, y, 56 * state.charge / relaySeconds, 4);
+    ctx.fillRect(x, y, 56 * state.charge / relayWindowSeconds(), 4);
   }
 }
 
@@ -1702,12 +1957,12 @@ function renderPlayer(player, index) {
   const laughing = player === naiwa && player.laugh > 0 && laughImage.complete && laughImage.naturalWidth > 0;
   const reacting = player === dog && dog.react > 0;
   const isActiveSingle = controlMode === 'single' && activePlayer === index;
+  const isParkedSingle = controlMode === 'single' && activePlayer !== index && state.mode === 'playing';
   const bob = moving && !ducking ? -Math.abs(Math.sin(player.stride)) * 3.2 : 0;
   const drawH = ducking ? 21 : player.drawH;
   if (state.mode === 'failed' && state.death === player.label && state.deathClock < .72) return;
 
   ctx.save();
-  // Soft faction foot ring + pulsing selection ring in single-player mode
   const ringR = isActiveSingle ? 22 + Math.sin(ambient * 7) * 2.5 : 19;
   ctx.strokeStyle = player.color;
   ctx.globalAlpha = isActiveSingle ? 0.9 : 0.45;
@@ -1721,7 +1976,6 @@ function renderPlayer(player, index) {
   ctx.ellipse(center, feet + 1, 17, 3, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Subtle colored halo behind character to clearly separate gold vs mint factions
   const haloY = feet - drawH * 0.45;
   const halo = ctx.createRadialGradient(center, haloY, 4, center, haloY, player === dog ? 33 : 35);
   halo.addColorStop(0, `${player.color}${player === dog ? '52' : '30'}`);
@@ -1756,7 +2010,6 @@ function renderPlayer(player, index) {
   }
   ctx.restore();
 
-  // Golden charge bar while 奶娃 winds up F boost
   if (player === naiwa && naiwa.laugh > 0) {
     const ratio = 1 - naiwa.laugh / LAUGH_TIME;
     ctx.fillStyle = '#0f1c1d';
@@ -1765,17 +2018,37 @@ function renderPlayer(player, index) {
     ctx.fillRect(center - 18, feet + 7, 36 * ratio, 4);
   }
 
-  // Faction chevron (stays visible for 小狗 even when crouched!)
   const top = feet + bob - drawH - (ducking ? 6 : 8);
   if (!(player === naiwa && naiwa.hanging)) {
-    const chevronSize = isActiveSingle ? 5.5 : 4;
-    polygon(ctx, [[center - chevronSize, top - chevronSize], [center + chevronSize, top - chevronSize], [center, top + 2]], player.color);
-    // Tiny ready dot when 奶娃's F boost is charged and available
-    if (player === naiwa && !naiwa.spentBoost && !naiwa.hanging && naiwa.laugh <= 0) {
-      ctx.fillStyle = '#fff3be';
+    if (isParkedSingle) {
+      const holdingPlate = (level.plateOwner ?? 1) === index && isOn(player, level.plate)
+        || (level.exitPlates ? isOn(player, level.exitPlates[index]) : false);
+      const tag = holdingPlate ? '压板中' : '待命';
+      const tagColor = holdingPlate ? player.color : '#a4b4af';
+      ctx.save();
+      ctx.font = '700 10px "Microsoft YaHei UI", "PingFang SC", sans-serif';
+      const tw = ctx.measureText(tag).width + 10;
+      ctx.fillStyle = '#0e191bd9';
+      ctx.strokeStyle = `${tagColor}99`;
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.arc(center + 9, top - 2, 2.5, 0, Math.PI * 2);
+      ctx.roundRect(center - tw / 2, top - 16, tw, 15, 5);
       ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = tagColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tag, center, top - 8.2);
+      ctx.restore();
+    } else {
+      const chevronSize = isActiveSingle ? 5.5 : 4;
+      polygon(ctx, [[center - chevronSize, top - chevronSize], [center + chevronSize, top - chevronSize], [center, top + 2]], player.color);
+      if (player === naiwa && !naiwa.spentBoost && !naiwa.hanging && naiwa.laugh <= 0) {
+        ctx.fillStyle = '#fff3be';
+        ctx.beginPath();
+        ctx.arc(center + 9, top - 2, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
   if (reacting) {
@@ -1788,20 +2061,20 @@ function renderPlayer(player, index) {
 
 function render() {
   ctx.save();
-  if (state.shake > 0) {
-    const mag = state.shakeMag * Math.min(1, state.shake / 0.16);
-    const sx = (Math.random() * 2 - 1) * mag;
-    const sy = (Math.random() * 2 - 1) * mag;
-    ctx.translate(WIDTH / 2 + sx, HEIGHT / 2 + sy);
-    ctx.scale(1.014, 1.014);
-    ctx.translate(-WIDTH / 2, -HEIGHT / 2);
-  }
+  // Camera zoom/follow transform + screen shake
+  const sx = state.shake > 0 ? (Math.random() * 2 - 1) * state.shakeMag * Math.min(1, state.shake / 0.16) : 0;
+  const sy = state.shake > 0 ? (Math.random() * 2 - 1) * state.shakeMag * Math.min(1, state.shake / 0.16) : 0;
+  const effZoom = camera.zoom * (state.shake > 0 ? 1.014 : 1);
+  ctx.translate(WIDTH / 2 + sx, HEIGHT / 2 + sy);
+  ctx.scale(effZoom, effZoom);
+  ctx.translate(-camera.x, -camera.y);
+
   ctx.drawImage(background, 0, 0);
   for (let i = 0; i < 39; i++) {
     const x = 55 + ((i * 139.19 + ambient * (3 + i % 4)) % 1090);
     const y = level.lift ? 45 + (i * 73 + ambient * (8 + i % 17)) % 463 : level.ferry ? 120 + ((i * 79 + 360 - (ambient * (15 + i % 8)) % 360) % 360) : 113 + ((i * 67.41 + 7 * Math.sin(ambient + i)) % 353);
     const size = i % 4 === 0 ? 2.2 : 1.3;
-    ctx.fillStyle = level.vine ? (i % 4 === 0 ? '#fbdd8ba1' : '#c4d87a55') : level.lift ? (i % 4 === 0 ? '#e2f8ff93' : '#94d6ef5d') : level.ferry ? (i % 4 === 0 ? '#ffbe7baf' : '#ed783066') : (i % 4 === 0 ? '#e1d39c42' : '#abcdb231');
+    ctx.fillStyle = level.towerGear ? (i % 4 === 0 ? '#f0c47888' : '#a49bc948') : level.vine ? (i % 4 === 0 ? '#fbdd8ba1' : '#c4d87a55') : level.lift ? (i % 4 === 0 ? '#e2f8ff93' : '#94d6ef5d') : level.ferry ? (i % 4 === 0 ? '#ffbe7baf' : '#ed783066') : (i % 4 === 0 ? '#e1d39c42' : '#abcdb231');
     ctx.fillRect(x, y, size, size);
   }
   for (const pool of level.pools) renderPool(pool);
@@ -1814,6 +2087,7 @@ function render() {
   if (level.ferry) renderLavaMachinery();
   if (level.lift) renderIceMachinery();
   if (level.vine) renderForestMachinery();
+  if (level.towerGear) renderTowerMachinery();
   level.exits.forEach(renderExit);
   renderMechanism();
   renderCheckpointLanterns();
@@ -1854,14 +2128,19 @@ function render() {
     ctx.fillText(c.text, c.x, c.y);
     ctx.restore();
   }
+  ctx.restore();
+
   if (state.flash > 0) {
     ctx.fillStyle = `rgba(255, 92, 68, ${Math.min(0.28, state.flash)})`;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
   }
-  ctx.restore();
 }
 
 function triggerJump(index) {
+  if (state.mode === 'failed' && state.deathClock < 0.70) {
+    reset(true);
+    return;
+  }
   if (state.mode !== 'playing') return;
   state.started = true;
   if (index === 0 && naiwa.hanging) {
@@ -1876,6 +2155,15 @@ window.addEventListener('keydown', event => {
   if (event.target === ui['level-select']) return;
   if (event.code === 'KeyM' && !event.repeat) {
     setMuted(!muted);
+    return;
+  }
+  if (event.code === 'KeyC' && !event.repeat) {
+    setCameraMode(cameraMode === 'follow' ? 'full' : 'follow');
+    return;
+  }
+  if (state.mode === 'failed' && state.deathClock < 0.70 && !event.repeat && (movementKeys.has(event.code) || event.code === 'Space' || event.code === 'KeyR')) {
+    event.preventDefault();
+    reset(true);
     return;
   }
   if (controlMode === 'single' && (event.code === 'Tab' || event.code === 'Space')) {
@@ -1916,15 +2204,23 @@ window.addEventListener('keydown', event => {
 });
 window.addEventListener('keyup', event => keysHeld.delete(event.code));
 window.addEventListener('blur', clearInputs);
+window.addEventListener('orientationchange', clearInputs);
+window.addEventListener('resize', () => {
+  if (touchActive.size > 0) clearTouchInputs();
+});
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearInputs(); });
 
-// Touch controls with multi-touch pointer tracking & smooth D-pad thumb-sliding
+// Triple-safety multi-touch controls (anti-stuck-key on window release & touchend)
 function applyTouchAction(pointerId, action) {
   const prev = touchActive.get(pointerId);
   if (prev === action) return;
   touchActive.set(pointerId, action);
   syncPressedButtons();
   if (!action) return;
+  if (state.mode === 'failed' && state.deathClock < 0.70 && action.includes('jump')) {
+    reset(true);
+    return;
+  }
   if (state.mode !== 'playing') return;
   state.started = true;
   if (action === 'switch') {
@@ -1942,6 +2238,14 @@ function applyTouchAction(pointerId, action) {
   }
 }
 
+function releasePointer(pointerId) {
+  touchDpad.delete(pointerId);
+  if (touchActive.has(pointerId)) {
+    touchActive.delete(pointerId);
+    syncPressedButtons();
+  }
+}
+
 ui['touch-controls'].addEventListener('touchstart', event => {
   if (event.target.closest('.touch-btn')) event.preventDefault();
 }, { passive: false });
@@ -1951,7 +2255,7 @@ ui['touch-controls'].addEventListener('pointerdown', event => {
   const btn = event.target.closest('.touch-btn');
   if (!btn) return;
   event.preventDefault();
-  btn.setPointerCapture?.(event.pointerId);
+  try { btn.setPointerCapture?.(event.pointerId); } catch {}
   const dpad = btn.closest('[data-dpad]');
   if (dpad && btn.classList.contains('touch-dir')) {
     const prefix = btn.dataset.touch.split('-')[0];
@@ -1960,7 +2264,7 @@ ui['touch-controls'].addEventListener('pointerdown', event => {
   applyTouchAction(event.pointerId, btn.dataset.touch);
 });
 
-ui['touch-controls'].addEventListener('pointermove', event => {
+window.addEventListener('pointermove', event => {
   const drag = touchDpad.get(event.pointerId);
   if (!drag) return;
   const rect = drag.dpad.getBoundingClientRect();
@@ -1969,12 +2273,37 @@ ui['touch-controls'].addEventListener('pointermove', event => {
 });
 
 for (const evName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-  ui['touch-controls'].addEventListener(evName, event => {
-    touchDpad.delete(event.pointerId);
-    if (!touchActive.has(event.pointerId)) return;
-    touchActive.delete(event.pointerId);
-    syncPressedButtons();
+  window.addEventListener(evName, event => releasePointer(event.pointerId), { passive: true });
+}
+for (const evName of ['touchend', 'touchcancel']) {
+  window.addEventListener(evName, event => {
+    if (event.touches.length === 0 && (touchActive.size > 0 || touchDpad.size > 0)) {
+      clearTouchInputs();
+    }
+  }, { passive: true });
+}
+
+// Fullscreen toggle (auto-hides if unsupported, e.g. iOS Safari non-PWA)
+const canFullscreen = Boolean(document.fullscreenEnabled || document.documentElement.webkitRequestFullscreen);
+if (!canFullscreen) {
+  ui.fullscreen.hidden = true;
+} else {
+  const updateFullscreenLabel = () => {
+    const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    ui['fullscreen-label'].textContent = isFs ? '退出' : '全屏';
+  };
+  ui.fullscreen.addEventListener('click', () => {
+    unlockAudio();
+    const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    if (isFs) {
+      (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+    } else {
+      const target = document.documentElement;
+      (target.requestFullscreen || target.webkitRequestFullscreen)?.call(target)?.catch?.(() => {});
+    }
   });
+  document.addEventListener('fullscreenchange', updateFullscreenLabel);
+  document.addEventListener('webkitfullscreenchange', updateFullscreenLabel);
 }
 
 ui['level-select'].addEventListener('change', event => {
@@ -1984,6 +2313,10 @@ ui['level-select'].addEventListener('change', event => {
 ui['mode-toggle'].addEventListener('click', () => {
   unlockAudio();
   setControlMode(controlMode === 'single' ? 'dual' : 'single');
+});
+ui['cam-toggle'].addEventListener('click', () => {
+  unlockAudio();
+  setCameraMode(cameraMode === 'follow' ? 'full' : 'follow');
 });
 ui.mute.addEventListener('click', () => {
   unlockAudio();
@@ -2004,6 +2337,29 @@ ui['card-p1'].addEventListener('click', () => {
 ui['card-p2'].addEventListener('click', () => {
   unlockAudio();
   if (controlMode === 'single') switchActivePlayer(1);
+});
+ui['overlay-share'].addEventListener('click', async () => {
+  unlockAudio();
+  const s = getCampaignSummary();
+  const text = `我在《奶娃与丢你老母》拿下 ${s.totalStars}/${s.maxStars} ★（称号：${s.rankTitle}，总最佳 ${formatTime(s.totalBestTime)}）！来挑战我的纪录：https://naiwa.dawanghua.ccwu.cc/`;
+  let copied = false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    }
+  } catch {}
+  if (!copied) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+    document.body.appendChild(ta);
+    ta.select();
+    try { copied = document.execCommand('copy'); } catch {}
+    ta.remove();
+  }
+  ui['overlay-share'].textContent = copied ? '已复制 ✓' : '请手动截图分享';
+  setTimeout(() => { ui['overlay-share'].textContent = '复制战绩'; }, 1800);
 });
 ui['overlay-secondary'].addEventListener('click', () => {
   unlockAudio();
