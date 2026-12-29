@@ -14,6 +14,10 @@ html, body { margin: 0; min-width: 320px; min-height: 100dvh; }
 body {
   background: radial-gradient(ellipse at 50% 0%, #263331, #131a1c 70%);
   overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 button { font: inherit; color: inherit; cursor: pointer; }
 button, select { touch-action: manipulation; }
@@ -48,6 +52,12 @@ h1, h2, h3, p { margin: 0; }
 h1 { font-size: clamp(24px, 3vw, 37px); letter-spacing: -.055em; font-weight: 900; line-height: 1.1; }
 h1 span { color: #9cb2a6; margin: 0 .17em; font-size: .66em; font-weight: 700; }
 
+.stage, .stage * {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
 .stage {
   overflow: clip;
   isolation: isolate;
@@ -128,7 +138,8 @@ body[data-control-mode="single"] .mode-dot { background: var(--gold); box-shadow
 .restart-icon { font-size: 18px; line-height: 1; }
 
 .playfield { position: relative; background: #101e21; touch-action: none; }
-canvas { display: block; width: 100%; height: auto; aspect-ratio: 15 / 7; }
+canvas { display: block; width: 100%; height: auto; aspect-ratio: 15 / 7; touch-action: none; -webkit-user-drag: none; }
+img { -webkit-user-drag: none; }
 .objective {
   gap: 9px;
   min-height: 38px;

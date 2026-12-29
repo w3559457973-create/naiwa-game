@@ -2246,6 +2246,13 @@ function releasePointer(pointerId) {
   }
 }
 
+ui.stage.addEventListener('contextmenu', event => event.preventDefault());
+ui.stage.addEventListener('selectstart', event => event.preventDefault());
+canvas.addEventListener('touchstart', event => {
+  unlockAudio();
+  event.preventDefault();
+}, { passive: false });
+
 ui['touch-controls'].addEventListener('touchstart', event => {
   if (event.target.closest('.touch-btn')) event.preventDefault();
 }, { passive: false });
