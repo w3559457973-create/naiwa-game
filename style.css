@@ -16,11 +16,13 @@ html, body, body *, *::before, *::after {
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
+html, body, body * {
+  touch-action: manipulation;
+}
 html, body {
   margin: 0;
   min-width: 320px;
   min-height: 100dvh;
-  touch-action: manipulation;
 }
 body {
   background: radial-gradient(ellipse at 50% 0%, #263331, #131a1c 70%);
@@ -75,6 +77,8 @@ h1 span { color: #9cb2a6; margin: 0 .17em; font-size: .66em; font-weight: 700; }
   display: flex;
   flex-direction: column;
 }
+.playfield, .playfield canvas { touch-action: none; }
+.overlay, .overlay * { touch-action: manipulation; }
 .stage-header {
   min-height: 58px;
   padding: 8px 18px;
