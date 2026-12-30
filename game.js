@@ -3,7 +3,7 @@
 const canvas = document.querySelector('#game');
 const ctx = canvas.getContext('2d');
 const ui = Object.fromEntries([
-  'stage', 'level-select', 'level-title', 'crystals', 'timer', 'objective',
+  'stage', 'playfield', 'level-select', 'level-title', 'crystals', 'timer', 'objective',
   'naiwa-hint', 'dog-hint', 'mode-toggle', 'mode-label', 'cam-toggle', 'cam-label',
   'fullscreen', 'fullscreen-label', 'mute', 'mute-label',
   'pause', 'pause-label', 'restart', 'overlay', 'overlay-stars',
@@ -296,7 +296,8 @@ const forceTouch = queryParams.get('touch') === '1';
 const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches || forceTouch;
 if (forceTouch) document.body.classList.add('touch-ui');
 let controlMode = isCoarsePointer ? 'single' : 'dual';
-let cameraMode = (isCoarsePointer && Math.min(window.innerWidth, window.innerHeight) < 600) ? 'follow' : 'full';
+const isInitialLandscapePhone = isCoarsePointer && window.innerHeight < 540 && window.innerWidth > window.innerHeight;
+let cameraMode = isInitialLandscapePhone ? 'follow' : 'full';
 const camera = { x: WIDTH / 2, y: HEIGHT / 2, zoom: 1 };
 let activePlayer = 0;
 let muted = false;
@@ -576,11 +577,29 @@ function setMuted(nextMuted) {
   ui['mute-label'].textContent = muted ? '静音' : '音效';
 }
 
+function syncCanvasViewport() {
+  const isTouchLayout = isCoarsePointer || document.body.classList.contains('touch-ui');
+  const rect = (ui.playfield || canvas).getBoundingClientRect();
+  let targetW = WIDTH;
+  let targetH = HEIGHT;
+  if (isTouchLayout && rect.width > 0 && rect.height > 0 && (rect.width / rect.height) < 1.65) {
+    targetH = HEIGHT;
+    targetW = Math.max(360, Math.min(WIDTH, Math.round(HEIGHT * (rect.width / rect.height))));
+  }
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+    snapCamera();
+  }
+}
+
 function getCameraTarget() {
-  if (cameraMode !== 'follow') return { x: WIDTH / 2, y: HEIGHT / 2, zoom: 1 };
-  const zoom = 1.45;
-  const halfW = WIDTH / (2 * zoom);
-  const halfH = HEIGHT / (2 * zoom);
+  const viewW = canvas.width || WIDTH;
+  const viewH = canvas.height || HEIGHT;
+  const isNarrowViewport = viewW < WIDTH;
+  const zoom = cameraMode === 'follow' ? (isNarrowViewport ? 1.32 : 1.45) : 1;
+  const halfW = viewW / (2 * zoom);
+  const halfH = viewH / (2 * zoom);
   let focusX = (naiwa.x + naiwa.w / 2 + dog.x + dog.w / 2) / 2;
   let focusY = (naiwa.y + naiwa.h / 2 + dog.y + dog.h / 2) / 2;
   if (controlMode === 'single') {
@@ -589,8 +608,8 @@ function getCameraTarget() {
     focusY = p.y + p.h / 2 - 12;
   }
   return {
-    x: Math.max(halfW, Math.min(WIDTH - halfW, focusX)),
-    y: Math.max(halfH, Math.min(HEIGHT - halfH, focusY)),
+    x: halfW >= WIDTH / 2 ? WIDTH / 2 : Math.max(halfW, Math.min(WIDTH - halfW, focusX)),
+    y: halfH >= HEIGHT / 2 ? HEIGHT / 2 : Math.max(halfH, Math.min(HEIGHT - halfH, focusY)),
     zoom,
   };
 }
@@ -2678,7 +2697,7 @@ function render() {
   const sx = state.shake > 0 ? (Math.random() * 2 - 1) * state.shakeMag * Math.min(1, state.shake / 0.16) : 0;
   const sy = state.shake > 0 ? (Math.random() * 2 - 1) * state.shakeMag * Math.min(1, state.shake / 0.16) : 0;
   const effZoom = camera.zoom * (state.shake > 0 ? 1.014 : 1);
-  ctx.translate(WIDTH / 2 + sx, HEIGHT / 2 + sy);
+  ctx.translate(canvas.width / 2 + sx, canvas.height / 2 + sy);
   ctx.scale(effZoom, effZoom);
   ctx.translate(-camera.x, -camera.y);
 
@@ -2747,7 +2766,7 @@ function render() {
 
   if (state.flash > 0) {
     ctx.fillStyle = `rgba(255, 92, 68, ${Math.min(0.28, state.flash)})`;
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
 }
 
@@ -2819,10 +2838,17 @@ window.addEventListener('keydown', event => {
 });
 window.addEventListener('keyup', event => keysHeld.delete(event.code));
 window.addEventListener('blur', clearInputs);
-window.addEventListener('orientationchange', clearInputs);
+window.addEventListener('orientationchange', () => {
+  clearInputs();
+  requestAnimationFrame(syncCanvasViewport);
+});
 window.addEventListener('resize', () => {
   if (touchActive.size > 0) clearTouchInputs();
+  syncCanvasViewport();
 });
+if (typeof ResizeObserver === 'function' && ui.playfield) {
+  new ResizeObserver(() => syncCanvasViewport()).observe(ui.playfield);
+}
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearInputs(); });
 
 // Triple-safety multi-touch controls (anti-stuck-key on window release & touchend)
@@ -3017,6 +3043,8 @@ syncControlModeUI();
 refreshLevelOptions();
 const requestedLevel = Number(queryParams.get('level')) - 1;
 selectLevel(levels[requestedLevel] ? requestedLevel : 0);
+syncCanvasViewport();
+requestAnimationFrame(syncCanvasViewport);
 
 let previous;
 let lag = 0;
