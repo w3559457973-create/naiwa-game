@@ -2887,14 +2887,36 @@ function releasePointer(pointerId) {
   }
 }
 
-// Nuclear anti-selection & anti-mistap shield across mobile browsers
-for (const evName of ['contextmenu', 'selectstart', 'dragstart']) {
+// Nuclear anti-selection, anti-mistap & anti-zoom shield across mobile browsers
+for (const evName of ['contextmenu', 'selectstart', 'dragstart', 'dblclick']) {
   document.addEventListener(evName, event => {
     if (event.target?.closest?.('.stage') || event.target === document.body) {
       event.preventDefault();
     }
   }, true);
 }
+for (const evName of ['gesturestart', 'gesturechange', 'gestureend']) {
+  document.addEventListener(evName, event => {
+    event.preventDefault();
+  }, { passive: false });
+}
+document.addEventListener('touchmove', event => {
+  if (event.touches.length > 1 && !event.target?.closest?.('select')) {
+    event.preventDefault();
+  }
+}, { passive: false });
+let lastTouchEndAt = 0;
+document.addEventListener('touchend', event => {
+  const now = Date.now();
+  if (
+    event.touches.length === 0 &&
+    now - lastTouchEndAt <= 350 &&
+    !event.target?.closest?.('button, select, a, input, textarea')
+  ) {
+    event.preventDefault();
+  }
+  lastTouchEndAt = now;
+}, { passive: false });
 document.addEventListener('selectionchange', () => {
   if (touchActive.size > 0 || document.body.classList.contains('touch-ui') || isCoarsePointer) {
     window.getSelection?.()?.removeAllRanges?.();
@@ -2906,6 +2928,9 @@ canvas.addEventListener('touchstart', event => {
   event.preventDefault();
 }, { passive: false });
 canvas.addEventListener('touchmove', event => {
+  event.preventDefault();
+}, { passive: false });
+canvas.addEventListener('touchend', event => {
   event.preventDefault();
 }, { passive: false });
 
