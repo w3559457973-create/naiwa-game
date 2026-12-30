@@ -27,6 +27,11 @@ const LAVA = '#ff8953';
 const FROST = '#a5ebff';
 const LEAF = '#bcec81';
 const BRASS = '#f0c478';
+const CYAN = '#00f5ff';
+const NEON = '#ff2e93';
+const LIME = '#22ff99';
+const VIOLET = '#a855f7';
+const CYBER_YEL = '#ffe600';
 const PROGRESS_KEY = 'naiwa-progress-v1';
 const MUTE_KEY = 'naiwa-muted';
 const walls = [{ x: 0, y: 0, w: 40, h: HEIGHT }, { x: 1160, y: 0, w: 40, h: HEIGHT }];
@@ -180,6 +185,77 @@ const levels = [
     exitPlates: [{ x: 785, y: 216, w: 54 }, { x: 868, y: 216, w: 54 }],
     barriers: [{ x: 965, y: 91, w: 16, h: 125 }],
   },
+  {
+    id: 'cyber', title: '霓虹飞城', parTime: 110, extreme: true, cyber: true,
+    start: [{ x: 58, y: 486 }, { x: 106, y: 486 }],
+    description: '极限霓虹飞城：相位开关切换青粉光桥与激光、反重力跳板、量子传送门、双巡逻无人机、电磁落刺与限时接力！',
+    platforms: [
+      { x: 40, y: 486, w: 120, h: 74 },
+      { x: 40, y: 342, w: 125, h: 18 },
+      { x: 465, y: 472, w: 285, h: 88, ice: true },
+      { x: 750, y: 472, w: 65, h: 88 },
+      { x: 430, y: 342, w: 125, h: 18 },
+      { x: 555, y: 342, w: 165, h: 18, ice: true },
+      { x: 720, y: 342, w: 125, h: 18 },
+      { x: 225, y: 204, w: 320, h: 20, ice: true },
+      { x: 695, y: 204, w: 135, h: 20 },
+      { x: 945, y: 204, w: 215, h: 22 },
+      { x: 990, y: 472, w: 170, h: 88 },
+    ],
+    tunnel: [{ x: 555, y: 342, w: 165, h: 107 }],
+    pools: [
+      { x: 160, y: 518, w: 305, h: 42, color: NEON, dark: '#6d1254', label: '高压电浆' },
+      { x: 815, y: 518, w: 175, h: 42, color: NEON, dark: '#6d1254', label: '高压电浆' },
+    ],
+    ferry: { x: 170, y: 454, w: 66, h: 14, travel: 215, seconds: 3.8 },
+    phaseSwitches: [
+      { x: 76, y: 304, w: 28, h: 38 },
+      { x: 724, y: 434, w: 26, h: 38 },
+    ],
+    phasePlatforms: [
+      { x: 185, y: 342, w: 145, h: 16, phase: 1 },
+      { x: 565, y: 204, w: 110, h: 16, phase: 1 },
+    ],
+    pads: [
+      { x: 480, y: 464, w: 44, h: 8, vy: -610 },
+    ],
+    portals: [
+      { x: 816, y: 294, w: 26, h: 48, color: CYAN },
+      { x: 245, y: 156, w: 26, h: 48, color: NEON },
+    ],
+    gate: { x: 710, y: 224, w: 17, h: 118 },
+    plate: { x: 756, y: 472, w: 54 },
+    lever: { x: 774, y: 300, w: 24, h: 42 },
+    wire: [[783, 405], [718, 405], [718, 342]],
+    bridge: { x: 815, y: 472, w: 175, h: 16, ice: true },
+    lasers: [
+      { x: 312, y: 316, w: 12, h: 202, phaseOnly: 0 },
+      { x: 388, y: 358, w: 12, h: 160, period: 3.0, warnStart: 1.25, activeStart: 1.75, activeEnd: 2.45 },
+      { x: 635, y: 449, w: 12, h: 23, period: 2.6, warnStart: 1.05, activeStart: 1.50, activeEnd: 2.15 },
+      { x: 642, y: 224, w: 12, h: 118, phaseOnly: 1 },
+      { x: 882, y: 91, w: 12, h: 160, period: 2.8, warnStart: 1.15, activeStart: 1.65, activeEnd: 2.30 },
+    ],
+    drones: [
+      { x: 565, y: 316, w: 22, travel: 118, seconds: 2.2 },
+      { x: 705, y: 178, w: 22, travel: 92, seconds: 2.0 },
+    ],
+    fallingIce: [
+      { x: 858, y: 342, w: 20, travel: 95, offset: 0 },
+      { x: 932, y: 342, w: 20, travel: 95, offset: 1.55 },
+    ],
+    checkpoint: [{ x: 760, y: 342 }, { x: 770, y: 472 }],
+    exitPlates: [{ x: 966, y: 204, w: 50 }, { x: 1002, y: 472, w: 50 }],
+    barriers: [{ x: 1068, y: 91, w: 16, h: 113 }, { x: 1068, y: 270, w: 16, h: 202 }],
+    relaySeconds: 3.2,
+    exits: [{ x: 1100, y: 137, w: 48, h: 67 }, { x: 1100, y: 416, w: 48, h: 56 }],
+    signs: { thrust: [104, 412], arrow: [[92, 466], [104, 424]], crawl: [524, 452] },
+    crystals: [
+      { x: 258, y: 304, owner: 0 }, { x: 642, y: 288, owner: 0 },
+      { x: 395, y: 168, owner: 0 }, { x: 756, y: 148, owner: 0 }, { x: 890, y: 158, owner: 0 },
+      { x: 295, y: 412, owner: 1 }, { x: 595, y: 452, owner: 1 },
+      { x: 688, y: 452, owner: 1 }, { x: 898, y: 432, owner: 1 }, { x: 1038, y: 434, owner: 1 },
+    ],
+  },
 ];
 
 const ropes = [
@@ -289,6 +365,14 @@ function playSfx(type, extra = 0) {
   else if (type === 'fail') {
     tone(240, 95, 0.24, 0.09, 'sawtooth', 0);
     tone(160, 62, 0.3, 0.07, 'triangle', 0.06);
+  } else if (type === 'phase') {
+    tone(extra === 0 ? 440 : 620, extra === 0 ? 740 : 340, 0.14, 0.065, 'triangle', 0);
+    tone(extra === 0 ? 660 : 410, extra === 0 ? 920 : 280, 0.12, 0.04, 'sine', 0.04);
+  } else if (type === 'portal') {
+    tone(320, 960, 0.2, 0.07, 'sine', 0);
+    tone(480, 1180, 0.18, 0.05, 'triangle', 0.03);
+  } else if (type === 'pad') {
+    tone(260, 780, 0.16, 0.075, 'triangle', 0);
   } else if (type === 'win') {
     [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.22, 0.075, 'triangle', i * 0.09));
   }
@@ -331,7 +415,7 @@ function getCampaignSummary() {
     }
   }
   const maxStars = levels.length * 3;
-  const rankTitle = totalStars >= maxStars ? '全三星·默契天花板'
+  const rankTitle = totalStars >= maxStars ? '极限全三星·赛博传说'
     : totalStars >= Math.round(maxStars * 0.8) ? '放屁推进大师'
     : totalStars >= Math.round(maxStars * 0.53) ? '黄金搭档'
     : '通关勇者';
@@ -343,7 +427,7 @@ function refreshLevelOptions() {
     const lv = levels[i];
     if (!lv) return;
     const rec = progress[lv.id];
-    const base = `第 ${String(i + 1).padStart(2, '0')} 关`;
+    const base = lv.extreme ? `第 ${String(i + 1).padStart(2, '0')} 关 ★ 极限` : `第 ${String(i + 1).padStart(2, '0')} 关`;
     opt.textContent = rec?.cleared ? `${base} · ${'★'.repeat(rec.stars)}${'☆'.repeat(3 - rec.stars)}` : base;
   });
 }
@@ -355,7 +439,7 @@ function formatTime(seconds) {
 
 function relayWindowSeconds() {
   if (!level.relaySeconds) return 0;
-  return controlMode === 'single' ? 5.0 : level.relaySeconds;
+  return controlMode === 'single' ? Math.max(level.relaySeconds + 1.6, 4.8) : level.relaySeconds;
 }
 
 const particles = [];
@@ -525,7 +609,10 @@ function selectLevel(index) {
   document.title = `奶娃与丢你老母 · ${level.title}`;
   ui['level-select'].value = String(index);
   ui['level-title'].textContent = level.title;
-  if (level.towerGear) {
+  if (level.cyber) {
+    ui['naiwa-hint'].textContent = '滑玻璃 · 躲激光与无人机';
+    ui['dog-hint'].textContent = '钻激光隧道 · 踩稳接力板';
+  } else if (level.towerGear) {
     ui['naiwa-hint'].textContent = '留守踩金板开门';
     ui['dog-hint'].textContent = '领路上二层拉杆';
   } else if (level.vine) {
@@ -561,6 +648,7 @@ function reset(fromCheckpoint = false) {
     death: '', deathSource: '', deathClock: 0, replyIn: 0,
     shake: 0, shakeMag: 0, flash: 0,
     usedBoost: Boolean(saved), usedCrawl: Boolean(saved),
+    phase: 0, phaseCooldown: 0,
     winResult: null,
   };
   const spawns = saved ? level.checkpoint : level.start;
@@ -570,7 +658,7 @@ function reset(fromCheckpoint = false) {
       x, y: y - player.standingH, h: player.standingH,
       vx: 0, vy: 0, face: 1, grounded: true, wasGrounded: true,
       grace: 0, buffer: 0, stride: 0, atExit: false, surface: null,
-      iceTrail: 0, crawlTrail: 0, scaleX: 1, scaleY: 1,
+      iceTrail: 0, crawlTrail: 0, scaleX: 1, scaleY: 1, portalCd: 0,
     });
   }
   Object.assign(naiwa, { laugh: 0, boost: 0, spentBoost: false, hanging: false, grabDelay: 0, swingMomentum: 0 });
@@ -611,7 +699,7 @@ function isOn(player, surface) {
 function refreshUI() {
   const elapsed = Math.floor(state.time);
   const charge = Math.ceil(state.charge * 10) / 10;
-  const uiState = `${elapsed}/${state.crystals.size}/${state.mode}/${state.plate}/${state.liftReady}/${state.latched}/${state.exitPower}/${state.exitPressed.join()}/${charge}/${naiwa.hanging}/${state.death}/${controlMode}/${activePlayer}`;
+  const uiState = `${elapsed}/${state.crystals.size}/${state.mode}/${state.plate}/${state.liftReady}/${state.latched}/${state.exitPower}/${state.exitPressed.join()}/${charge}/${naiwa.hanging}/${state.phase}/${state.death}/${controlMode}/${activePlayer}`;
   if (lastUI === uiState) return;
   lastUI = uiState;
   ui.timer.textContent = formatTime(elapsed);
@@ -649,6 +737,21 @@ function refreshUI() {
     if (state.plate) objective = '二层闸门已开！小狗跳过齿轮去拉杆，铺出中央断桥接奶娃上来。';
     if (state.latched) objective = '中央踏板已铺好，闸门锁定！两人盘旋登顶三层，躲过落晶并同时踩板开门。';
     if (state.exitPower) objective = '古塔顶门已开启！奶娃和丢你老母进入各自出口通关！';
+  }
+  if (level.cyber) {
+    objective = state.phase === 0
+      ? '【相位：青】奶娃 F 推进上左上平台踩相位开关切粉色！粉桥出现、青激光关闭！'
+      : '【相位：粉】粉桥已亮！奶娃过桥去二层，小狗趁浮台过电浆钻隧道后切回青色！';
+    if (state.plate) objective = '小狗压板开门！奶娃躲无人机去拉杆激活量子传送门和全息冰桥！';
+    if (state.latched) objective = state.phase === 0
+      ? '跃迁门已开！奶娃钻传送门上顶层后，小狗碰一下相位开关切粉色铺出顶层粉桥！'
+      : `顶层粉桥已实体化！小狗躲落刺先踩接力板，奶娃过无人机在 ${relayWindowSeconds().toFixed(1)} 秒内接力！`;
+    if (state.latched && !charge && state.exitPressed[1]) objective = '接力超时！小狗离板再踩即可重试。';
+    if (charge) {
+      const nextAction = state.exitPressed[0] ? '奶娃离板再踩一次！' : '奶娃立刻踩上层板！';
+      objective = `核芯接力倒计时 ${charge.toFixed(1)} 秒！${nextAction}`;
+    }
+    if (state.exitPower) objective = '飞城终极闸门开启！冲进出口拿下传说！';
   }
   if (state.mode === 'failed') {
     const destination = level.checkpoint && state.latched ? '检查点' : '起点';
@@ -886,6 +989,24 @@ function fallingIceAt(trap) {
   return { x: trap.x, y, w: trap.w, h: 35, warning, active };
 }
 
+function laserStage(laser) {
+  if (laser.phaseOnly !== undefined) {
+    return state.phase === laser.phaseOnly ? 'active' : 'idle';
+  }
+  const phase = state.motion % laser.period;
+  if (phase >= laser.activeStart && phase < laser.activeEnd) return 'active';
+  if (phase >= laser.warnStart && phase < laser.activeStart) return 'warning';
+  return 'idle';
+}
+
+function cyberDrones() {
+  if (!level.drones) return [];
+  return level.drones.map(d => {
+    const dx = d.x + d.travel * (1 - Math.cos(state.motion * Math.PI * 2 / d.seconds)) / 2;
+    return { x: dx, y: d.y, w: d.w, h: d.w };
+  });
+}
+
 function towerGearHazard() {
   if (!level.towerGear) return null;
   const g = level.towerGear;
@@ -1043,6 +1164,9 @@ function update(dt) {
   if (state.lift) solids.push(state.lift);
   if (level.bridge && state.latched) solids.push(level.bridge);
   if (level.canopyBridge && state.exitPower) solids.push(level.canopyBridge);
+  if (level.phasePlatforms) {
+    solids.push(...level.phasePlatforms.filter(p => p.phase === state.phase));
+  }
   const gates = [gateCollider(level.gate, state.gateLift), ...(level.barriers ?? []).map((barrier, i) => gateCollider(barrier, state.vine && i === 1 ? state.lowerLift : state.exitLift))];
   solids.push(...gates.filter(gate => gate.h > 1));
   fitDog(solids);
@@ -1055,6 +1179,62 @@ function update(dt) {
     naiwa.y = state.vine.y - 4;
   }
   if (naiwa.grounded && naiwa.laugh <= 0 && naiwa.boost <= 0) naiwa.spentBoost = false;
+
+  // Phase switches, jump pads, and paired quantum portals
+  state.phaseCooldown = Math.max(0, state.phaseCooldown - dt);
+  for (const player of players) player.portalCd = Math.max(0, player.portalCd - dt);
+  if (level.phaseSwitches && state.phaseCooldown === 0) {
+    const hitSw = level.phaseSwitches.find(sw => players.some(p => overlap(p, sw)));
+    if (hitSw) {
+      state.phase = state.phase === 0 ? 1 : 0;
+      state.phaseCooldown = 0.75;
+      const pColor = state.phase === 0 ? CYAN : NEON;
+      burst(hitSw.x + hitSw.w / 2, hitSw.y + hitSw.h / 2, pColor, 20);
+      addCallout(hitSw.x + hitSw.w / 2, hitSw.y - 14, state.phase === 0 ? '青色相位' : '粉色相位', pColor, 0.95);
+      playSfx('phase', state.phase);
+      vibrate(16);
+      addShake(2.0, 0.1);
+    }
+  }
+  if (level.pads) {
+    for (const player of players) {
+      for (const pad of level.pads) {
+        if (player.vy >= -50 && overlap(player, pad)) {
+          player.vy = pad.vy;
+          player.grounded = false;
+          player.grace = 0;
+          player.scaleX = 0.76;
+          player.scaleY = 1.28;
+          burst(pad.x + pad.w / 2, pad.y, LIME, 14);
+          playSfx('pad');
+          vibrate(14);
+          addShake(2.0, 0.1);
+        }
+      }
+    }
+  }
+  if (level.portals && state.latched) {
+    const [pA, pB] = level.portals;
+    for (const player of players) {
+      if (player.portalCd > 0) continue;
+      if (overlap(player, pA) || overlap(player, pB)) {
+        const dest = overlap(player, pA) ? pB : pA;
+        const src = dest === pB ? pA : pB;
+        burst(src.x + src.w / 2, src.y + src.h / 2, src.color, 16);
+        player.x = dest.x + (dest.w - player.w) / 2;
+        player.y = dest.y + dest.h - player.h;
+        player.vx = 0;
+        player.vy = -140;
+        player.portalCd = 0.85;
+        burst(dest.x + dest.w / 2, dest.y + dest.h / 2, dest.color, 18);
+        addCallout(dest.x + dest.w / 2, dest.y - 14, '量子跃迁!', dest.color, 0.9);
+        playSfx('portal');
+        vibrate(18);
+        addShake(2.2, 0.12);
+      }
+    }
+  }
+
   updateMechanisms(dt);
 
   const camTarget = getCameraTarget();
@@ -1066,22 +1246,32 @@ function update(dt) {
   const fallingIce = level.fallingIce?.map(fallingIceAt) ?? [];
   const thorns = state.vine ? forestThorns() : [];
   const gear = towerGearHazard();
+  const activeLasers = level.lasers ? level.lasers.filter(l => laserStage(l) === 'active') : [];
+  const drones = cyberDrones();
   for (const [index, player] of players.entries()) {
     const unsafe = level.pools.find(pool => pool.owner !== index && isOn(player, pool));
     const burned = level.vent && ventStage() === 'active' && overlap(player, level.vent);
     const struck = fallingIce.some(ice => ice.active && overlap(player, ice));
     const pricked = thorns.some(thorn => (!thorn.rolling || state.latched) && overlap(player, thorn));
     const crushed = gear && overlap(player, gear);
-    if (unsafe || burned || struck || pricked || crushed) {
+    const zapped = activeLasers.some(l => overlap(player, l));
+    const sliced = drones.some(d => overlap(player, d));
+    if (unsafe || burned || struck || pricked || crushed || zapped || sliced) {
       state.mode = 'failed';
       stopCues();
       state.death = player.label;
-      state.deathSource = crushed ? '撞上了铜齿轮' : pricked ? '撞上了荆棘' : struck ? (level.towerGear ? '被落晶砸中' : '被落冰砸中') : burned ? '被岩浆喷口烫到' : `掉进了${unsafe.owner === undefined ? unsafe.label : '异色池'}`;
+      state.deathSource = zapped ? '被霓虹激光切断'
+        : sliced ? '撞上了巡逻无人机'
+        : crushed ? '撞上了铜齿轮'
+        : pricked ? '撞上了荆棘'
+        : struck ? (level.cyber ? '被电磁脉冲刺击中' : level.towerGear ? '被落晶砸中' : '被落冰砸中')
+        : burned ? '被岩浆喷口烫到'
+        : `掉进了${unsafe.owner === undefined ? unsafe.label : '异色池'}`;
       state.deathClock = .95;
       state.flash = 0.28;
       addShake(6.5, 0.26);
       vibrate([28, 36, 44]);
-      const deathColor = unsafe?.color ?? (crushed ? BRASS : pricked ? LEAF : struck ? (level.towerGear ? BRASS : FROST) : LAVA);
+      const deathColor = unsafe?.color ?? (zapped || sliced ? NEON : crushed ? BRASS : pricked ? LEAF : struck ? (level.cyber ? NEON : level.towerGear ? BRASS : FROST) : LAVA);
       burst(player.x + player.w / 2, player.y + player.h - 3, deathColor, 26);
       addCallout(player.x + player.w / 2, player.y - 22, `${state.deathSource}!`, '#ffae94', 0.95);
       playSfx('fail');
@@ -1140,6 +1330,10 @@ function line(context, points, stroke, width = 1) {
 
 function createBackdrop() {
   const bg = background.getContext('2d');
+  if (level.cyber) {
+    createCyberBackdrop(bg);
+    return;
+  }
   if (level.towerGear) {
     createTowerBackdrop(bg);
     return;
@@ -1189,6 +1383,163 @@ function createBackdrop() {
   for (const wall of walls) {
     bg.fillStyle = '#182426';
     bg.fillRect(wall.x, wall.y, wall.w, wall.h);
+  }
+}
+
+const cyberShips = [
+  { y: 118, speed: 128, dir: 1, w: 42, h: 10, color: CYAN, tail: '#00f5ff' },
+  { y: 136, speed: 94, dir: -1, w: 32, h: 8, color: NEON, tail: '#ff2e93' },
+  { y: 158, speed: 165, dir: 1, w: 26, h: 7, color: CYBER_YEL, tail: '#ffe600' },
+  { y: 184, speed: 78, dir: -1, w: 50, h: 11, color: VIOLET, tail: '#c084fc' },
+  { y: 215, speed: 142, dir: 1, w: 30, h: 7, color: LIME, tail: '#22ff99' },
+  { y: 248, speed: 110, dir: -1, w: 38, h: 9, color: CYAN, tail: '#00f5ff' },
+  { y: 274, speed: 180, dir: 1, w: 22, h: 6, color: NEON, tail: '#ff6ab5' },
+  { y: 312, speed: 88, dir: 1, w: 46, h: 10, color: CYBER_YEL, tail: '#ffd93d' },
+  { y: 348, speed: 122, dir: -1, w: 34, h: 8, color: LIME, tail: '#22ff99' },
+  { y: 382, speed: 152, dir: 1, w: 28, h: 7, color: NEON, tail: '#ff2e93' },
+  { y: 416, speed: 72, dir: -1, w: 44, h: 9, color: CYAN, tail: '#3ff5ff' },
+  { y: 448, speed: 105, dir: 1, w: 36, h: 8, color: VIOLET, tail: '#a855f7' },
+];
+
+function renderCyberTraffic() {
+  // Subtle colorful sweeping city searchlights
+  ctx.save();
+  for (const [bx, col, ph] of [[240, CYAN, 0], [600, NEON, 2.1], [960, CYBER_YEL, 4.2]]) {
+    const angle = Math.sin(ambient * 0.65 + ph) * 0.36;
+    ctx.globalAlpha = 0.085;
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(bx - 12, HEIGHT);
+    ctx.lineTo(bx + 12, HEIGHT);
+    ctx.lineTo(bx + Math.sin(angle) * 480 + 70, 0);
+    ctx.lineTo(bx + Math.sin(angle) * 480 - 70, 0);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Live flying cyber-ships streaking across 3 parallax skyway lanes
+  for (const [i, ship] of cyberShips.entries()) {
+    const span = WIDTH + 260;
+    const raw = (i * 217 + ambient * ship.speed) % span;
+    const x = ship.dir > 0 ? raw - 130 : WIDTH + 130 - raw;
+    const y = ship.y + Math.sin(ambient * 2.2 + i * 1.7) * 2.5;
+    const tailLen = 36 + (ship.speed / 180) * 58;
+
+    ctx.save();
+    // Engine contrail gradient
+    const tg = ctx.createLinearGradient(x, y, x - ship.dir * tailLen, y);
+    tg.addColorStop(0, `${ship.tail}cc`);
+    tg.addColorStop(1, `${ship.tail}00`);
+    ctx.strokeStyle = tg;
+    ctx.lineWidth = Math.max(2, ship.h * 0.42);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - ship.dir * tailLen, y);
+    ctx.stroke();
+
+    // Sleek cruiser hull
+    ctx.shadowColor = ship.color;
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = '#1b1636';
+    ctx.beginPath();
+    ctx.moveTo(x + ship.dir * ship.w * 0.62, y);
+    ctx.lineTo(x - ship.dir * ship.w * 0.25, y - ship.h * 0.55);
+    ctx.lineTo(x - ship.dir * ship.w * 0.55, y - ship.h * 0.22);
+    ctx.lineTo(x - ship.dir * ship.w * 0.55, y + ship.h * 0.42);
+    ctx.lineTo(x + ship.dir * ship.w * 0.35, y + ship.h * 0.35);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = ship.color;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Cockpit glow + blinking beacon
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(x - ship.dir * ship.w * 0.32, y + 0.5, Math.max(1.8, ship.h * 0.22), 0, Math.PI * 2);
+    ctx.fill();
+    if (Math.sin(ambient * 12 + i * 2) > 0.25) {
+      ctx.fillStyle = ship.color;
+      ctx.fillRect(x + ship.dir * ship.w * 0.15 - 1.5, y - ship.h * 0.58, 3, 2);
+    }
+    ctx.restore();
+  }
+}
+
+function createCyberBackdrop(bg) {
+  const sky = bg.createLinearGradient(0, 0, 0, HEIGHT);
+  sky.addColorStop(0, '#140a33');
+  sky.addColorStop(0.42, '#2d1254');
+  sky.addColorStop(0.75, '#191f4d');
+  sky.addColorStop(1, '#100c26');
+  bg.fillStyle = sky;
+  bg.fillRect(0, 0, WIDTH, HEIGHT);
+
+  // Rich colorful multi-layered cyberpunk metropolis skyline!
+  const moon = bg.createRadialGradient(600, 145, 20, 600, 145, 360);
+  moon.addColorStop(0, '#ff2e9366');
+  moon.addColorStop(0.45, '#a855f742');
+  moon.addColorStop(1, '#00f5ff00');
+  bg.fillStyle = moon;
+  bg.fillRect(0, 0, WIDTH, HEIGHT);
+
+  // Far horizon towers
+  const neonPalette = [CYAN, NEON, CYBER_YEL, VIOLET, LIME];
+  for (let i = 0; i < 20; i++) {
+    const bx = i * 64 - 10;
+    const bw = 54 + (i % 3) * 18;
+    const bh = 180 + ((i * 73) % 210);
+    const by = HEIGHT - bh;
+    bg.fillStyle = i % 2 ? '#1a1140' : '#1f1548';
+    bg.fillRect(bx, by, bw, bh);
+    const accent = neonPalette[i % neonPalette.length];
+    bg.fillStyle = `${accent}aa`;
+    bg.fillRect(bx, by, bw, 3);
+    bg.fillRect(bx + (i % 2 ? 2 : bw - 5), by + 10, 2, bh - 40);
+    for (let wy = by + 16; wy < HEIGHT - 60; wy += 16) {
+      for (let wx = bx + 8; wx < bx + bw - 10; wx += 11) {
+        if (((wx * 13 + wy * 7 + i * 19) % 4) === 0) {
+          bg.fillStyle = `${neonPalette[(wx + wy) % neonPalette.length]}88`;
+          bg.fillRect(wx, wy, 5, 6);
+        }
+      }
+    }
+    if (i % 3 === 0) {
+      const billCol = neonPalette[(i + 2) % neonPalette.length];
+      bg.fillStyle = `${billCol}30`;
+      bg.strokeStyle = `${billCol}cc`;
+      bg.lineWidth = 1.5;
+      bg.fillRect(bx + 8, by + 34, bw - 16, 28);
+      bg.strokeRect(bx + 8, by + 34, bw - 16, 28);
+    }
+  }
+
+  // Mid-ground vivid skyway arches
+  bg.strokeStyle = '#ff2e9355';
+  bg.lineWidth = 3;
+  bg.beginPath();
+  bg.moveTo(0, 385);
+  bg.quadraticCurveTo(600, 320, WIDTH, 385);
+  bg.stroke();
+  bg.strokeStyle = '#00f5ff55';
+  bg.lineWidth = 2;
+  bg.beginPath();
+  bg.moveTo(0, 240);
+  bg.quadraticCurveTo(600, 290, WIDTH, 240);
+  bg.stroke();
+
+  // Subtle floor mist so foreground platforms pop cleanly
+  const mist = bg.createLinearGradient(0, HEIGHT - 180, 0, HEIGHT);
+  mist.addColorStop(0, '#00f5ff00');
+  mist.addColorStop(1, '#12082bcc');
+  bg.fillStyle = mist;
+  bg.fillRect(0, HEIGHT - 180, WIDTH, 180);
+  for (const wall of walls) {
+    const face = wall.x === 0 ? wall.w : wall.x;
+    bg.fillStyle = '#0d0720cc';
+    bg.fillRect(wall.x, wall.y, wall.w, wall.h);
+    line(bg, [[face, 0], [face, HEIGHT]], `${CYAN}aa`, 2);
   }
 }
 
@@ -1405,7 +1756,37 @@ function drawAnimatedWire(points, active, color = '#83dfb8', width = 2) {
   ctx.restore();
 }
 
-function renderPlatform({ x, y, w, h }) {
+function renderPlatform({ x, y, w, h, ice }) {
+  if (level.cyber) {
+    const tint = ctx.createLinearGradient(0, y, 0, y + h);
+    tint.addColorStop(0, ice ? '#185478' : '#261852');
+    tint.addColorStop(1, ice ? '#0e1f3e' : '#120e2a');
+    ctx.fillStyle = tint;
+    ctx.fillRect(x, y, w, h);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    for (let off = 14; off < w; off += 34) {
+      line(ctx, [[x + off, y + 6], [x + off - 12, y + Math.min(h, 46)]], ice ? '#00f5ff44' : '#ff2e9338', 1.5);
+    }
+    const rim = ctx.createLinearGradient(x, y, x + w, y);
+    if (ice) {
+      rim.addColorStop(0, CYAN);
+      rim.addColorStop(0.5, LIME);
+      rim.addColorStop(1, CYAN);
+    } else {
+      rim.addColorStop(0, CYAN);
+      rim.addColorStop(0.5, NEON);
+      rim.addColorStop(1, CYBER_YEL);
+    }
+    ctx.fillStyle = rim;
+    ctx.fillRect(x, y, w, ice ? 3.5 : 3);
+    ctx.fillStyle = ice ? '#baffffbb' : '#ffe6ff66';
+    ctx.fillRect(x, y + 3, w, 1.5);
+    ctx.restore();
+    return;
+  }
   const hot = Boolean(level.ferry);
   const tower = Boolean(level.towerGear);
   ctx.fillStyle = tower ? '#2a2b46' : hot ? '#3c282d' : '#253834';
@@ -1655,7 +2036,8 @@ function renderMechanism() {
   ctx.arc(...tip, 5.5, 0, Math.PI * 2);
   ctx.fillStyle = state.latched ? MINT : '#fcad66';
   ctx.fill();
-  const label = level.towerGear ? (state.latched ? '已铺桥' : '小狗拉杆')
+  const label = level.cyber ? (state.latched ? '传送已开' : '激活跃迁')
+    : level.towerGear ? (state.latched ? '已铺桥' : '小狗拉杆')
     : level.vine ? (state.latched ? '已铺桥' : '根桥')
     : level.lift ? (state.latched ? '已接通' : state.liftReady ? '绞盘' : '未通电')
     : level.bridge ? (state.latched ? '已放桥' : '铁桥')
@@ -1664,35 +2046,266 @@ function renderMechanism() {
 }
 
 function renderTunnel() {
-  const hot = Boolean(level.ferry);
+  const hot = Boolean(level.ferry) && !level.cyber;
   const tower = Boolean(level.towerGear);
+  const cyber = Boolean(level.cyber);
   for (const roof of level.tunnel) {
     const { x, y, w, h } = roof;
     const fill = ctx.createLinearGradient(0, y, 0, y + h);
-    fill.addColorStop(0, tower ? '#444169' : level.vine ? '#526a4c' : level.lift ? '#4a8196' : hot ? '#704a42' : '#344844');
-    fill.addColorStop(1, tower ? '#23243e' : level.vine ? '#31473b' : level.lift ? '#233c58' : hot ? '#36252b' : '#223531');
+    fill.addColorStop(0, cyber ? '#22184a' : tower ? '#444169' : level.vine ? '#526a4c' : level.lift ? '#4a8196' : hot ? '#704a42' : '#344844');
+    fill.addColorStop(1, cyber ? '#120d2a' : tower ? '#23243e' : level.vine ? '#31473b' : level.lift ? '#233c58' : hot ? '#36252b' : '#223531');
     ctx.fillStyle = fill;
     ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = tower ? '#9d8ec275' : '#70847775';
+    ctx.strokeStyle = cyber ? '#3ff5ff66' : tower ? '#9d8ec275' : '#70847775';
     ctx.lineWidth = 1;
     ctx.strokeRect(x + 4, y + 4, w - 8, h - 8);
-    ctx.fillStyle = tower ? '#665e8a' : hot ? '#805a4e' : '#475e53';
+    ctx.fillStyle = cyber ? '#ff3e9d99' : tower ? '#665e8a' : hot ? '#805a4e' : '#475e53';
     ctx.fillRect(x, y + h - 4, w, 4);
     if (level.lift) renderIcePlatform({ x, y, w, h: 18, ice: true });
     if (level.vine) renderForestPlatform({ x, y, w, h: 20 });
-    if (tower) renderPlatform({ x, y, w, h: 20 });
+    if (tower || cyber) renderPlatform({ x, y, w, h: 20, ice: cyber });
   }
   const { x, y, w, h } = level.tunnel[0];
   for (let i = x + 12; i < x + w - 5; i += 12) {
-    line(ctx, [[i, y + h - 1], [i + 4, y + h - 6]], '#87cfb6', 2);
+    line(ctx, [[i, y + h - 1], [i + 4, y + h - 6]], cyber ? CYAN : '#87cfb6', 2);
   }
   const { crawl, thrust, arrow } = level.signs;
   drawKeyBadge('↓', '钻洞', crawl[0], crawl[1], MINT, state.usedCrawl);
   if (!tower) {
     drawKeyBadge('F', '推进', thrust[0], thrust[1], GOLD, state.usedBoost);
     const [, [ax, ay]] = arrow;
-    line(ctx, [...arrow, [ax, ay + 15]], '#ffc56588', 2);
-    line(ctx, [[ax, ay], [ax - 13, ay + 7]], '#ffc56588', 2);
+    line(ctx, [...arrow, [ax, ay + 15]], cyber ? `${CYAN}aa` : '#ffc56588', 2);
+    line(ctx, [[ax, ay], [ax - 13, ay + 7]], cyber ? `${CYAN}aa` : '#ffc56588', 2);
+  }
+}
+
+function renderCyberMachinery() {
+  const { ferry, bridge, phasePlatforms, phaseSwitches, pads, portals, lasers, fallingIce, exitPlates, barriers } = level;
+
+  // Phase platforms (solid glowing when active, dashed hologram ghost when inactive)
+  if (phasePlatforms) {
+    for (const p of phasePlatforms) {
+      const col = p.phase === 0 ? CYAN : NEON;
+      const solid = state.phase === p.phase;
+      ctx.save();
+      if (solid) {
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = p.phase === 0 ? '#0c435a' : '#5c1444';
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(p.x, p.y, p.w, p.h);
+        ctx.fillStyle = '#ffffffaa';
+        ctx.fillRect(p.x + 2, p.y + 1.5, p.w - 4, 2);
+      } else {
+        ctx.globalAlpha = 0.45;
+        ctx.setLineDash([7, 6]);
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2);
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+    }
+  }
+
+  // Phase-toggle energy switches
+  if (phaseSwitches) {
+    const activeCol = state.phase === 0 ? CYAN : NEON;
+    for (const sw of phaseSwitches) {
+      const cx = sw.x + sw.w / 2;
+      const cy = sw.y + sw.h / 2 - 2 + Math.sin(ambient * 4.5) * 3;
+      ctx.fillStyle = '#1b1138';
+      ctx.fillRect(sw.x + 3, sw.y + sw.h - 6, sw.w - 6, 6);
+      ctx.save();
+      ctx.shadowColor = activeCol;
+      ctx.shadowBlur = 14;
+      ctx.translate(cx, cy);
+      ctx.rotate(ambient * 2.1);
+      polygon(ctx, [[0, -11], [10, 0], [0, 11], [-10, 0]], activeCol, '#ffffff');
+      ctx.restore();
+      drawText(state.phase === 0 ? '青→粉' : '粉→青', cx, sw.y - 12, activeCol, 10, 800);
+    }
+  }
+
+  // Anti-gravity neon jump pad(s)
+  if (pads) {
+    for (const pad of pads) {
+      const cx = pad.x + pad.w / 2;
+      const pulse = 0.72 + 0.28 * Math.sin(ambient * 8);
+      ctx.save();
+      ctx.shadowColor = LIME;
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = LIME;
+      ctx.fillRect(pad.x, pad.y, pad.w, pad.h);
+      ctx.strokeStyle = `rgba(34, 255, 153, ${pulse})`;
+      ctx.lineWidth = 2;
+      const liftOff = (ambient * 26) % 16;
+      line(ctx, [[cx - 9, pad.y - 3 - liftOff], [cx, pad.y - 10 - liftOff], [cx + 9, pad.y - 3 - liftOff]], LIME, 2);
+      ctx.restore();
+    }
+  }
+
+  // Paired Quantum Portals
+  if (portals) {
+    for (const pt of portals) {
+      const cx = pt.x + pt.w / 2;
+      const cy = pt.y + pt.h / 2;
+      ctx.save();
+      if (state.latched) {
+        ctx.shadowColor = pt.color;
+        ctx.shadowBlur = 18;
+        ctx.strokeStyle = pt.color;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, pt.w / 2 + 2, pt.h / 2, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = `${pt.color}44`;
+        ctx.fill();
+        ctx.strokeStyle = '#ffffffcc';
+        ctx.lineWidth = 1.6;
+        const r = 7 + Math.sin(ambient * 7) * 3;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, r * 0.65, r * 1.35, ambient * 3, 0, Math.PI * 2);
+        ctx.stroke();
+        drawText('传送', cx, pt.y - 12, pt.color, 10, 800);
+      } else {
+        ctx.strokeStyle = `${pt.color}55`;
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, pt.w / 2, pt.h / 2, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+    }
+  }
+
+  // High-speed neon hover-ferry + mag-rail track
+  const trackY = ferry.y + 7;
+  ctx.setLineDash([6, 6]);
+  line(ctx, [[ferry.x + 8, trackY], [ferry.x + ferry.travel + ferry.w - 8, trackY]], `${CYBER_YEL}aa`, 2);
+  ctx.setLineDash([]);
+  ctx.save();
+  ctx.shadowColor = CYAN;
+  ctx.shadowBlur = 12;
+  renderPlatform({ ...state.ferry, ice: true });
+  ctx.fillStyle = NEON;
+  ctx.fillRect(state.ferry.x + 8, state.ferry.y + state.ferry.h - 3, 12, 3);
+  ctx.fillRect(state.ferry.x + state.ferry.w - 20, state.ferry.y + state.ferry.h - 3, 12, 3);
+  ctx.restore();
+
+  // Holographic icy bridge
+  if (state.latched) {
+    ctx.save();
+    ctx.shadowColor = CYAN;
+    ctx.shadowBlur = 10;
+    renderPlatform(bridge);
+    ctx.restore();
+  } else {
+    ctx.setLineDash([7, 7]);
+    line(ctx, [[bridge.x, bridge.y], [bridge.x + bridge.w, bridge.y]], `${CYAN}77`, 2);
+    ctx.setLineDash([]);
+  }
+
+  // Phase-linked AND timed neon lasers
+  for (const l of lasers) {
+    const stage = laserStage(l);
+    const mid = l.x + l.w / 2;
+    const col = l.phaseOnly === 0 ? CYAN : NEON;
+    ctx.fillStyle = '#2d1a46';
+    ctx.fillRect(l.x - 4, l.y - 5, l.w + 8, 6);
+    ctx.fillStyle = stage === 'active' ? '#fff4fc' : stage === 'warning' ? col : `${col}44`;
+    ctx.fillRect(l.x, l.y - 2, l.w, 3);
+    if (stage === 'warning') {
+      const blink = 0.3 + 0.4 * Math.sin(state.motion * 40);
+      ctx.setLineDash([5, 5]);
+      line(ctx, [[mid, l.y], [mid, l.y + l.h]], `${col}${Math.round(blink * 255).toString(16).padStart(2, '0')}`, 2);
+      ctx.setLineDash([]);
+      if (l.h > 40) drawText('!', mid, l.y + 18, CYBER_YEL, 14, 900);
+    } else if (stage === 'active') {
+      ctx.save();
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = col;
+      ctx.fillRect(l.x, l.y, l.w, l.h);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(mid - 2, l.y, 4, l.h);
+      ctx.restore();
+    } else if (l.phaseOnly !== undefined) {
+      ctx.save();
+      ctx.globalAlpha = 0.25;
+      ctx.setLineDash([4, 6]);
+      line(ctx, [[mid, l.y], [mid, l.y + l.h]], col, 1.5);
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+  }
+
+  // Spinning patrol saw-drones
+  for (const d of cyberDrones()) {
+    const cx = d.x + d.w / 2;
+    const cy = d.y + d.h / 2;
+    const r = d.w / 2;
+    const rot = state.motion * 9;
+    const blades = Array.from({ length: 12 }, (_, i) => {
+      const a = rot + i * Math.PI / 6;
+      const len = r * (i % 2 ? 0.65 : 1.24);
+      return [cx + Math.cos(a) * len, cy + Math.sin(a) * len];
+    });
+    ctx.save();
+    ctx.shadowColor = NEON;
+    ctx.shadowBlur = 14;
+    polygon(ctx, blades, '#7d1451', '#ff99cd');
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.42, 0, Math.PI * 2);
+    ctx.fillStyle = CYBER_YEL;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // EMP magenta-yellow drop spikes
+  for (const trap of fallingIce) {
+    const spike = fallingIceAt(trap);
+    const mid = spike.x + spike.w / 2;
+    const floorY = 472;
+    ctx.fillStyle = '#3d215c';
+    ctx.fillRect(trap.x - 6, trap.y - 6, trap.w + 12, 5);
+    if (spike.warning) {
+      ctx.fillStyle = '#ff2e9326';
+      ctx.fillRect(spike.x - 3, trap.y, spike.w + 6, floorY - trap.y);
+      const pulse = 0.62 + 0.3 * Math.sin(state.motion * 30);
+      ctx.strokeStyle = `rgba(255, 230, 0, ${pulse})`;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(spike.x - 5, floorY - 8, spike.w + 10, 6);
+      drawText('!', mid, trap.y - 12, CYBER_YEL, 14, 900);
+    }
+    if (spike.active || spike.warning) {
+      ctx.save();
+      ctx.shadowColor = NEON;
+      ctx.shadowBlur = spike.active ? 14 : 4;
+      polygon(ctx, [[spike.x, spike.y], [spike.x + spike.w, spike.y], [mid + 1, spike.y + spike.h]], '#ff6ab5', '#fff4cc');
+      polygon(ctx, [[mid - 2, spike.y], [spike.x + spike.w, spike.y], [mid + 1, spike.y + spike.h]], '#a81260');
+      ctx.restore();
+    }
+  }
+
+  // Relay exit plates + countdown bar + barriers
+  for (const [index, plate] of exitPlates.entries()) {
+    const color = players[index].color;
+    renderPlate(plate, state.exitPressed[index] || state.exitPower, color);
+    drawStepBadge(index === 1 ? 1 : 2, index === 1 ? '先踩' : '接力', plate.x + plate.w / 2, plate.y + 23, color);
+    renderGate(barriers[index], state.exitLift, state.exitPower);
+  }
+  if (state.charge > 0) {
+    const x = exitPlates[0].x;
+    const y = exitPlates[0].y - 68;
+    ctx.fillStyle = '#120d28';
+    ctx.fillRect(x - 6, y - 4, 68, 12);
+    ctx.fillStyle = state.charge < 1 ? NEON : LIME;
+    ctx.fillRect(x, y, 56 * state.charge / relayWindowSeconds(), 4);
   }
 }
 
@@ -2070,11 +2683,12 @@ function render() {
   ctx.translate(-camera.x, -camera.y);
 
   ctx.drawImage(background, 0, 0);
+  if (level.cyber) renderCyberTraffic();
   for (let i = 0; i < 39; i++) {
     const x = 55 + ((i * 139.19 + ambient * (3 + i % 4)) % 1090);
     const y = level.lift ? 45 + (i * 73 + ambient * (8 + i % 17)) % 463 : level.ferry ? 120 + ((i * 79 + 360 - (ambient * (15 + i % 8)) % 360) % 360) : 113 + ((i * 67.41 + 7 * Math.sin(ambient + i)) % 353);
     const size = i % 4 === 0 ? 2.2 : 1.3;
-    ctx.fillStyle = level.towerGear ? (i % 4 === 0 ? '#f0c47888' : '#a49bc948') : level.vine ? (i % 4 === 0 ? '#fbdd8ba1' : '#c4d87a55') : level.lift ? (i % 4 === 0 ? '#e2f8ff93' : '#94d6ef5d') : level.ferry ? (i % 4 === 0 ? '#ffbe7baf' : '#ed783066') : (i % 4 === 0 ? '#e1d39c42' : '#abcdb231');
+    ctx.fillStyle = level.cyber ? ([`${CYAN}cc`, `${NEON}bb`, `${CYBER_YEL}aa`, `${LIME}aa`][i % 4]) : level.towerGear ? (i % 4 === 0 ? '#f0c47888' : '#a49bc948') : level.vine ? (i % 4 === 0 ? '#fbdd8ba1' : '#c4d87a55') : level.lift ? (i % 4 === 0 ? '#e2f8ff93' : '#94d6ef5d') : level.ferry ? (i % 4 === 0 ? '#ffbe7baf' : '#ed783066') : (i % 4 === 0 ? '#e1d39c42' : '#abcdb231');
     ctx.fillRect(x, y, size, size);
   }
   for (const pool of level.pools) renderPool(pool);
@@ -2084,7 +2698,8 @@ function render() {
     else renderPlatform(platform);
   }
   renderTunnel();
-  if (level.ferry) renderLavaMachinery();
+  if (level.cyber) renderCyberMachinery();
+  else if (level.ferry) renderLavaMachinery();
   if (level.lift) renderIceMachinery();
   if (level.vine) renderForestMachinery();
   if (level.towerGear) renderTowerMachinery();
@@ -2246,16 +2861,33 @@ function releasePointer(pointerId) {
   }
 }
 
-ui.stage.addEventListener('contextmenu', event => event.preventDefault());
-ui.stage.addEventListener('selectstart', event => event.preventDefault());
+// Nuclear anti-selection & anti-mistap shield across mobile browsers
+for (const evName of ['contextmenu', 'selectstart', 'dragstart']) {
+  document.addEventListener(evName, event => {
+    if (event.target?.closest?.('.stage') || event.target === document.body) {
+      event.preventDefault();
+    }
+  }, true);
+}
+document.addEventListener('selectionchange', () => {
+  if (touchActive.size > 0 || document.body.classList.contains('touch-ui') || isCoarsePointer) {
+    window.getSelection?.()?.removeAllRanges?.();
+  }
+});
+
 canvas.addEventListener('touchstart', event => {
   unlockAudio();
   event.preventDefault();
 }, { passive: false });
-
-ui['touch-controls'].addEventListener('touchstart', event => {
-  if (event.target.closest('.touch-btn')) event.preventDefault();
+canvas.addEventListener('touchmove', event => {
+  event.preventDefault();
 }, { passive: false });
+
+for (const evName of ['touchstart', 'touchmove', 'touchend']) {
+  ui['touch-controls'].addEventListener(evName, event => {
+    event.preventDefault();
+  }, { passive: false });
+}
 
 ui['touch-controls'].addEventListener('pointerdown', event => {
   unlockAudio();
@@ -2275,7 +2907,9 @@ window.addEventListener('pointermove', event => {
   const drag = touchDpad.get(event.pointerId);
   if (!drag) return;
   const rect = drag.dpad.getBoundingClientRect();
-  const side = event.clientX < rect.left + rect.width / 2 ? 'left' : 'right';
+  const mid = rect.left + rect.width / 2;
+  if (Math.abs(event.clientX - mid) < 5) return;
+  const side = event.clientX < mid ? 'left' : 'right';
   applyTouchAction(event.pointerId, `${drag.prefix}-${side}`);
 });
 
