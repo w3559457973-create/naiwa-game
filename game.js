@@ -3,15 +3,15 @@
 const canvas = document.querySelector('#game');
 const ctx = canvas.getContext('2d');
 const ui = Object.fromEntries([
-  'stage', 'playfield', 'level-select', 'level-title', 'crystals', 'timer', 'objective',
-  'naiwa-hint', 'dog-hint', 'mode-toggle', 'mode-label', 'cam-toggle', 'cam-label',
+  'stage', 'playfield', 'title-p1', 'title-p2', 'level-select', 'level-title', 'crystals', 'timer', 'objective',
+  'naiwa-hint', 'dog-hint', 'skin-toggle', 'skin-label', 'mode-toggle', 'mode-label', 'cam-toggle', 'cam-label',
   'fullscreen', 'fullscreen-label', 'mute', 'mute-label',
   'pause', 'pause-label', 'restart', 'overlay', 'overlay-stars',
   'overlay-title', 'overlay-detail', 'overlay-sub', 'overlay-summary',
   'overlay-share', 'overlay-secondary', 'overlay-action',
   'touch-controls', 'touch-switch', 'touch-switch-img', 'touch-switch-label',
-  'touch-skill', 'touch-skill-key', 'touch-skill-label',
-  'card-p1', 'card-p2', 'footnote',
+  'touch-skill', 'touch-skill-key', 'touch-skill-label', 'touch-p1', 'touch-p2',
+  'card-p1', 'card-p2', 'p1-portrait', 'p1-name', 'p2-portrait', 'p2-name', 'footnote',
 ].map(id => [id, document.getElementById(id)]));
 
 const WIDTH = 1200;
@@ -34,6 +34,42 @@ const VIOLET = '#a855f7';
 const CYBER_YEL = '#ffe600';
 const PROGRESS_KEY = 'naiwa-progress-v1';
 const MUTE_KEY = 'naiwa-muted';
+const SKIN_KEY = 'naiwa-skin-v1';
+const SKINS = [
+  {
+    id: 'classic',
+    label: '经典',
+    titleP1: '奶娃',
+    titleP2: '丢你老母',
+    gameTitle: '奶娃与丢你老母',
+    p1: { label: '奶娃', cardName: '奶娃', url: 'assets/naiwa.webp', portraitUrl: 'assets/naiwa.webp', crop: [38, 11, 198, 238], drawH: 62, laughSprite: true },
+    p2: { label: '小狗', cardName: '丢你老母', url: 'assets/dog.webp', portraitUrl: 'assets/dog.webp', crop: [22, 4, 209, 251], drawH: 51 },
+  },
+  {
+    id: 'thanos-raccoon',
+    label: '灭霸浣熊',
+    titleP1: '灭霸',
+    titleP2: '小浣熊',
+    gameTitle: '灭霸与小浣熊',
+    p1: { label: '灭霸', cardName: '灭霸', url: 'assets/thanos.webp', portraitUrl: 'assets/thanos.webp', crop: [76, 6, 104, 244], drawH: 66, laughSprite: false },
+    p2: { label: '小浣熊', cardName: '小浣熊', url: 'assets/raccoon.webp', portraitUrl: 'assets/raccoon-portrait.webp', crop: [55, 6, 146, 244], drawH: 56 },
+  },
+];
+const skinImages = new Map();
+for (const skin of SKINS) {
+  for (const part of [skin.p1, skin.p2]) {
+    if (!skinImages.has(part.url)) {
+      const img = new Image();
+      img.src = part.url;
+      skinImages.set(part.url, img);
+    }
+    if (part.portraitUrl && !skinImages.has(part.portraitUrl)) {
+      const pimg = new Image();
+      pimg.src = part.portraitUrl;
+      skinImages.set(part.portraitUrl, pimg);
+    }
+  }
+}
 const walls = [{ x: 0, y: 0, w: 40, h: HEIGHT }, { x: 1160, y: 0, w: 40, h: HEIGHT }];
 const ceiling = { x: 40, y: 0, w: 1120, h: 91 };
 
@@ -264,8 +300,8 @@ const ropes = [
 ];
 
 const players = [
-  { label: '奶娃', color: GOLD, w: 31, standingH: 37, left: 'KeyA', right: 'KeyD', jump: 'KeyW', url: 'assets/naiwa.webp', crop: [38, 11, 198, 238], drawH: 62 },
-  { label: '小狗', color: MINT, w: 31, standingH: 33, left: 'ArrowLeft', right: 'ArrowRight', jump: 'ArrowUp', url: 'assets/dog.webp', crop: [22, 4, 209, 251], drawH: 51 },
+  { label: '奶娃', color: GOLD, w: 31, standingH: 37, left: 'KeyA', right: 'KeyD', jump: 'KeyW', url: 'assets/naiwa.webp', portraitUrl: 'assets/naiwa.webp', crop: [38, 11, 198, 238], drawH: 62 },
+  { label: '小狗', color: MINT, w: 31, standingH: 33, left: 'ArrowLeft', right: 'ArrowRight', jump: 'ArrowUp', url: 'assets/dog.webp', portraitUrl: 'assets/dog.webp', crop: [22, 4, 209, 251], drawH: 51 },
 ];
 const [naiwa, dog] = players;
 const laughImage = new Image();
@@ -286,12 +322,20 @@ const towerScenery = new Image();
 towerScenery.onload = () => { if (level.id === 'tower') createBackdrop(); };
 towerScenery.src = 'assets/ancient-tower.webp';
 
-for (const player of players) {
-  player.image = new Image();
-  player.image.src = player.url;
-}
+players[0].image = skinImages.get(players[0].url);
+players[1].image = skinImages.get(players[1].url);
 
 const queryParams = new URLSearchParams(window.location.search);
+function resolveSkinId(raw) {
+  if (!raw) return null;
+  const v = String(raw).toLowerCase();
+  if (v === 'thanos' || v === 'thanos-raccoon') return 'thanos-raccoon';
+  if (v === 'classic') return 'classic';
+  return null;
+}
+let savedSkinId = null;
+try { savedSkinId = resolveSkinId(localStorage.getItem(SKIN_KEY)); } catch {}
+let currentSkin = SKINS.find(s => s.id === (resolveSkinId(queryParams.get('skin')) || savedSkinId || 'classic')) || SKINS[0];
 const forceTouch = queryParams.get('touch') === '1';
 const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches || forceTouch;
 if (forceTouch) document.body.classList.add('touch-ui');
@@ -520,13 +564,66 @@ function syncControlModeUI() {
   ui['card-p1'].classList.toggle('is-active', controlMode === 'single' && activePlayer === 0);
   ui['card-p2'].classList.toggle('is-active', controlMode === 'single' && activePlayer === 1);
   const current = players[activePlayer];
-  ui['touch-switch-img'].src = current.url;
+  ui['touch-switch-img'].src = current.portraitUrl || current.url;
   ui['touch-switch-label'].textContent = current.label;
   ui['touch-skill-key'].textContent = activePlayer === 0 ? 'F' : '↓';
   ui['touch-skill-label'].textContent = activePlayer === 0 ? '推进' : '钻洞';
   ui.footnote.textContent = controlMode === 'single'
-    ? '单人切换模式：WASD / 方向键移动 · Tab 或 空格 切换奶娃/小狗 · C 切换视角 · M 静音'
-    : '同一台电脑，两人同键盘游玩 · C 切换视角 · M 静音 · 也可点右上角切换「单人」模式。';
+    ? applySkinNames('单人切换模式：WASD / 方向键移动 · Tab 或 空格 切换奶娃/小狗 · K 换肤 · C 切换视角 · M 静音')
+    : '同一台电脑，两人同键盘游玩 · K 换肤 · C 切换视角 · M 静音 · 也可点右上角切换「单人」模式。';
+}
+
+function applySkinNames(text) {
+  if (!text) return text;
+  return text
+    .replaceAll('丢你老母', currentSkin.titleP2)
+    .replaceAll('奶娃', currentSkin.p1.label)
+    .replaceAll('小狗', currentSkin.p2.label);
+}
+
+function applySkin(skinId, announce = false) {
+  const next = SKINS.find(s => s.id === skinId) || SKINS[0];
+  currentSkin = next;
+  try { localStorage.setItem(SKIN_KEY, currentSkin.id); } catch {}
+  document.body.dataset.skin = currentSkin.id;
+
+  const p1 = currentSkin.p1;
+  const p2 = currentSkin.p2;
+  Object.assign(players[0], { label: p1.label, url: p1.url, portraitUrl: p1.portraitUrl || p1.url, crop: p1.crop, drawH: p1.drawH, image: skinImages.get(p1.url) });
+  Object.assign(players[1], { label: p2.label, url: p2.url, portraitUrl: p2.portraitUrl || p2.url, crop: p2.crop, drawH: p2.drawH, image: skinImages.get(p2.url) });
+
+  if (ui['title-p1']) ui['title-p1'].textContent = currentSkin.titleP1;
+  if (ui['title-p2']) ui['title-p2'].textContent = currentSkin.titleP2;
+  if (ui['p1-portrait']) ui['p1-portrait'].src = p1.portraitUrl || p1.url;
+  if (ui['p1-name']) ui['p1-name'].textContent = p1.cardName;
+  if (ui['p2-portrait']) ui['p2-portrait'].src = p2.portraitUrl || p2.url;
+  if (ui['p2-name']) ui['p2-name'].textContent = p2.cardName;
+  if (ui['touch-p1']) ui['touch-p1'].setAttribute('aria-label', `${p1.label}触控`);
+  if (ui['touch-p2']) ui['touch-p2'].setAttribute('aria-label', `${p2.label}触控`);
+  if (ui['skin-toggle']) {
+    const nextSkin = SKINS[(SKINS.indexOf(currentSkin) + 1) % SKINS.length];
+    ui['skin-toggle'].title = `当前皮肤：${currentSkin.gameTitle}，点击切为${nextSkin.gameTitle} (K)`;
+    ui['skin-toggle'].setAttribute('aria-label', `当前皮肤${currentSkin.gameTitle}，点击切换为${nextSkin.gameTitle}`);
+  }
+  if (typeof level !== 'undefined' && level) {
+    document.title = `${currentSkin.gameTitle} · ${level.title}`;
+    canvas.setAttribute('aria-label', applySkinNames(level.description));
+  }
+  syncControlModeUI();
+  lastUI = '';
+  refreshUI();
+  if (announce) {
+    playSfx('switch', currentSkin.id === 'thanos-raccoon' ? 1 : 0);
+    vibrate(14);
+    for (const p of players) burst(p.x + p.w / 2, p.y + p.h / 2, currentSkin.id === 'thanos-raccoon' ? '#c084fc' : p.color, 14);
+    const active = players[activePlayer];
+    addCallout(active.x + active.w / 2, active.y - 34, `皮肤：${currentSkin.gameTitle}`, currentSkin.id === 'thanos-raccoon' ? '#d8b4fe' : GOLD, 1.15);
+  }
+}
+
+function cycleSkin() {
+  const idx = SKINS.indexOf(currentSkin);
+  applySkin(SKINS[(idx + 1) % SKINS.length].id, true);
 }
 
 function setControlMode(nextMode) {
@@ -625,7 +722,7 @@ function selectLevel(index) {
   if (!levels[index]) return;
   levelIndex = index;
   level = levels[index];
-  document.title = `奶娃与丢你老母 · ${level.title}`;
+  document.title = `${currentSkin.gameTitle} · ${level.title}`;
   ui['level-select'].value = String(index);
   ui['level-title'].textContent = level.title;
   if (level.cyber) {
@@ -643,7 +740,7 @@ function selectLevel(index) {
   }
   ui.stage.dataset.level = level.id;
   ui.stage.setAttribute('aria-label', `${level.title}关卡`);
-  canvas.setAttribute('aria-label', level.description);
+  canvas.setAttribute('aria-label', applySkinNames(level.description));
   refreshLevelOptions();
   createBackdrop();
   reset();
@@ -777,6 +874,7 @@ function refreshUI() {
     objective = `${state.death}${state.deathSource}。按跳键立即回到${destination}。`;
   }
   if (state.mode === 'won') objective = '两人都已抵达出口。';
+  objective = applySkinNames(objective);
   if (ui.objective.textContent !== objective) ui.objective.textContent = objective;
 
   const paused = state.mode === 'paused';
@@ -2043,7 +2141,7 @@ function renderMechanism() {
   drawAnimatedWire(wiring, active, plateColor, 2);
   renderPlate(plate, state.plate, plateColor);
   if (level.vine) drawText('放藤', plate.x + plate.w / 2, plate.y + 21, MINT, 11);
-  if (level.towerGear) drawText('奶娃开门', plate.x + plate.w / 2, plate.y + 21, GOLD, 11);
+  if (level.towerGear) drawText(`${naiwa.label}开门`, plate.x + plate.w / 2, plate.y + 21, GOLD, 11);
   renderGate(gate, state.gateLift, active);
   ctx.fillStyle = '#2e443d';
   const base = lever.y + lever.h - 8;
@@ -2056,7 +2154,7 @@ function renderMechanism() {
   ctx.fillStyle = state.latched ? MINT : '#fcad66';
   ctx.fill();
   const label = level.cyber ? (state.latched ? '传送已开' : '激活跃迁')
-    : level.towerGear ? (state.latched ? '已铺桥' : '小狗拉杆')
+    : level.towerGear ? (state.latched ? '已铺桥' : `${dog.label}拉杆`)
     : level.vine ? (state.latched ? '已铺桥' : '根桥')
     : level.lift ? (state.latched ? '已接通' : state.liftReady ? '绞盘' : '未通电')
     : level.bridge ? (state.latched ? '已放桥' : '铁桥')
@@ -2586,7 +2684,7 @@ function renderPlayer(player, index) {
   const feet = player.y + player.h;
   const moving = player.grounded && Math.abs(player.vx) > 16;
   const ducking = player === dog && player.h === DOG_DUCK_HEIGHT;
-  const laughing = player === naiwa && player.laugh > 0 && laughImage.complete && laughImage.naturalWidth > 0;
+  const laughing = Boolean(currentSkin.p1.laughSprite) && player === naiwa && player.laugh > 0 && laughImage.complete && laughImage.naturalWidth > 0;
   const reacting = player === dog && dog.react > 0;
   const isActiveSingle = controlMode === 'single' && activePlayer === index;
   const isParkedSingle = controlMode === 'single' && activePlayer !== index && state.mode === 'playing';
@@ -2628,7 +2726,21 @@ function renderPlayer(player, index) {
     ctx.scale(player.face * player.scaleX, player.scaleY);
     ctx.rotate(moving && !ducking ? .065 : 0);
     const squash = reacting && !ducking ? Math.sin(dog.react * 48) * 2.5 : 0;
-    if (player === dog) {
+    if (!currentSkin.p1.laughSprite && player === naiwa && player.laugh > 0) {
+      const pulse = 1 + Math.sin(ambient * 26) * 0.06;
+      ctx.scale(pulse, pulse);
+      ctx.save();
+      ctx.strokeStyle = '#c084fc';
+      ctx.lineWidth = 2.6;
+      ctx.shadowColor = '#a855f7';
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.arc(0, -drawH * 0.48, drawH * 0.56, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      ctx.shadowColor = '#ffd386';
+      ctx.shadowBlur = 12;
+    } else if (player === dog) {
       ctx.shadowColor = MINT;
       ctx.shadowBlur = 10;
     }
@@ -2793,6 +2905,11 @@ window.addEventListener('keydown', event => {
   }
   if (event.code === 'KeyC' && !event.repeat) {
     setCameraMode(cameraMode === 'follow' ? 'full' : 'follow');
+    return;
+  }
+  if (event.code === 'KeyK' && !event.repeat) {
+    unlockAudio();
+    cycleSkin();
     return;
   }
   if (state.mode === 'failed' && state.deathClock < 0.70 && !event.repeat && (movementKeys.has(event.code) || event.code === 'Space' || event.code === 'KeyR')) {
@@ -3002,6 +3119,10 @@ ui['level-select'].addEventListener('change', event => {
   selectLevel(Number(event.target.value));
   event.target.blur();
 });
+ui['skin-toggle'].addEventListener('click', () => {
+  unlockAudio();
+  cycleSkin();
+});
 ui['mode-toggle'].addEventListener('click', () => {
   unlockAudio();
   setControlMode(controlMode === 'single' ? 'dual' : 'single');
@@ -3033,7 +3154,7 @@ ui['card-p2'].addEventListener('click', () => {
 ui['overlay-share'].addEventListener('click', async () => {
   unlockAudio();
   const s = getCampaignSummary();
-  const text = `我在《奶娃与丢你老母》拿下 ${s.totalStars}/${s.maxStars} ★（称号：${s.rankTitle}，总最佳 ${formatTime(s.totalBestTime)}）！来挑战我的纪录：https://naiwa.dawanghua.ccwu.cc/`;
+  const text = `我在《${currentSkin.gameTitle}》拿下 ${s.totalStars}/${s.maxStars} ★（称号：${s.rankTitle}，总最佳 ${formatTime(s.totalBestTime)}）！来挑战我的纪录：https://naiwa.dawanghua.ccwu.cc/`;
   let copied = false;
   try {
     if (navigator.clipboard?.writeText) {
@@ -3068,6 +3189,7 @@ syncControlModeUI();
 refreshLevelOptions();
 const requestedLevel = Number(queryParams.get('level')) - 1;
 selectLevel(levels[requestedLevel] ? requestedLevel : 0);
+applySkin(currentSkin.id, false);
 syncCanvasViewport();
 requestAnimationFrame(syncCanvasViewport);
 
