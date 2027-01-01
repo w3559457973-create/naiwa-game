@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#131a1c">
   <title>奶娃与丢你老母 · 地下水闸</title>
   <link rel="preload" as="image" href="assets/water-sluice.webp" type="image/webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=8">
-  <script src="game.js?v=8" defer></script>
+  <link rel="stylesheet" href="style.css?v=15">
+  <script src="game.js?v=15" defer></script>
 </head>
 <body>
   <main class="game-shell">
@@ -16,7 +16,7 @@
         <span class="mark" aria-hidden="true"><i></i><i></i></span>
         <h1><span id="title-p1">奶娃</span><span class="title-sep">与</span><span id="title-p2">丢你老母</span></h1>
       </div>
-      <div class="masthead-meta" id="masthead-meta">双人同键盘 / 单人切换 · 6 关</div>
+      <div class="masthead-meta" id="masthead-meta">双人同键盘 / 单人切换 · 7 关</div>
     </header>
 
     <section class="stage" id="stage" aria-label="地下水闸关卡">
@@ -29,6 +29,7 @@
             <option value="3">第 04 关</option>
             <option value="4">第 05 关</option>
             <option value="5">第 06 关</option>
+            <option value="6">第 07 关</option>
           </select>
           <h2 id="level-title">地下水闸</h2>
         </div>
@@ -105,7 +106,7 @@
                 <button type="button" tabindex="-1" class="touch-btn touch-dir" data-touch="p1-right" aria-label="奶娃向右">▶</button>
               </div>
               <div class="touch-acts">
-                <button type="button" tabindex="-1" class="touch-btn touch-skill" data-touch="p1-skill" aria-label="奶娃推进"><strong>F</strong><span>推进</span></button>
+                <button type="button" tabindex="-1" class="touch-btn touch-skill" data-touch="p1-skill" aria-label="奶娃推进"><strong>F</strong><span id="touch-p1-skill-label">推进</span></button>
                 <button type="button" tabindex="-1" class="touch-btn touch-jump" data-touch="p1-jump" aria-label="奶娃跳跃">跳</button>
               </div>
             </div>
@@ -128,7 +129,7 @@
       <article class="control player-one" id="card-p1" data-player="0">
         <img id="p1-portrait" src="assets/naiwa.webp" alt="" class="portrait" width="47" height="47">
         <div class="player-label"><h3><span id="p1-name">奶娃</span> <span class="active-tag">控制中</span></h3><p id="naiwa-hint">可过金色池</p></div>
-        <div class="keys"><span><kbd>A</kbd><kbd>D</kbd><small>移动</small></span><span><kbd>W</kbd><small>跳跃</small></span><span class="skill"><kbd>F</kbd><small>推进</small></span></div>
+        <div class="keys"><span><kbd>A</kbd><kbd>D</kbd><small>移动</small></span><span><kbd>W</kbd><small>跳跃</small></span><span class="skill"><kbd>F</kbd><small id="p1-skill-label">推进</small></span></div>
       </article>
       <article class="control player-two" id="card-p2" data-player="1">
         <img id="p2-portrait" src="assets/dog.webp" alt="" class="portrait" width="47" height="47">
