@@ -22,6 +22,7 @@ html, body, body * {
 html, body {
   margin: 0;
   min-width: 320px;
+  min-height: 100vh;
   min-height: 100dvh;
 }
 body {
@@ -36,6 +37,7 @@ button:not(.touch-btn):focus-visible { outline: 2px solid var(--mint); outline-o
 img { -webkit-user-drag: none; }
 
 .game-shell {
+  width: min(1192px, calc(100% - 48px), max(830px, calc((100vh - 245px) * 2.14)));
   width: min(1192px, calc(100% - 48px), max(830px, calc((100dvh - 245px) * 2.14)));
   margin-inline: auto;
   padding: 22px 0 18px;
@@ -66,6 +68,7 @@ h1 { font-size: clamp(24px, 3vw, 37px); letter-spacing: -.055em; font-weight: 90
 h1 .title-sep { color: #9cb2a6; margin: 0 .17em; font-size: .66em; font-weight: 700; }
 
 .stage {
+  overflow: hidden;
   overflow: clip;
   isolation: isolate;
   border: 1px solid #53645b;
@@ -239,6 +242,41 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 15 / 7; touch-
   border-color: #00f5ff;
 }
 
+.stage[data-level="space"] {
+  border-color: #a855f7aa;
+  box-shadow: 0 22px 72px #050314ee, 0 0 42px #7c3aed33, 0 0 26px #ffd36e1f, inset 0 0 20px #38bdf818;
+}
+.stage[data-level="space"] .stage-header {
+  background: linear-gradient(100deg, #0b0724, #1e0d42 42%, #0e1e40 78%, #081228);
+  border-bottom-color: #a855f7aa;
+}
+.stage[data-level="space"] .chapter h2 {
+  color: #f8f5ff;
+  text-shadow: 0 0 12px #c084fcaa, 0 0 22px #38bdf880;
+}
+.stage[data-level="space"] .objective {
+  background: linear-gradient(95deg, #0f0a2c, #0a1b38);
+  border-top-color: #7c3aed88;
+  color: #eef2ff;
+}
+.stage[data-level="space"] select {
+  background: #100b30;
+  border-color: #a855f7cc;
+  color: #ffd36e;
+}
+.stage[data-level="space"] .signal {
+  background: #ffd36e;
+  box-shadow: 0 0 12px #ffd36eee, 0 0 20px #a855f7aa;
+}
+.stage[data-level="space"] .actions button {
+  background: #18103a;
+  border-color: #5b3b96;
+}
+.stage[data-level="space"] .actions button:hover {
+  background: #281961;
+  border-color: #ffd36e;
+}
+
 .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
 .control {
   --accent: var(--gold);
@@ -268,6 +306,7 @@ body[data-control-mode="single"] .control { opacity: .68; }
 body[data-control-mode="single"] .control.is-active {
   opacity: 1;
   border-color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(255, 211, 134, 0.45), 0 8px 24px #091210aa;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), 0 8px 24px #091210aa;
 }
 body[data-control-mode="single"] .control.is-active .active-tag { display: inline-block; }
@@ -436,6 +475,7 @@ kbd {
   gap: 1px;
   padding: 0 8px;
   border-radius: 15px;
+  border: 1.5px solid #5f756a;
   border: 1.5px solid color-mix(in srgb, var(--btn-accent) 48%, #3f524c);
   background: rgba(24, 38, 36, 0.94);
   color: #f3f7f4;
@@ -447,8 +487,10 @@ kbd {
 }
 .touch-btn.is-pressed, .touch-btn:active {
   transform: scale(0.92);
+  background: #2f4b44;
   background: color-mix(in srgb, var(--btn-accent) 36%, #1b2c29);
   border-color: var(--btn-accent);
+  box-shadow: 0 0 16px rgba(255, 211, 134, 0.48);
   box-shadow: 0 0 16px color-mix(in srgb, var(--btn-accent) 48%, transparent);
 }
 .touch-dir { width: 58px; height: 58px; font-size: 20px; border-radius: 13px; }
@@ -566,6 +608,7 @@ body.touch-ui .footnote { display: none; }
   body { overflow: hidden; }
   .game-shell {
     width: 100%;
+    height: 100vh;
     height: 100dvh;
     padding: 0;
     display: flex;
@@ -599,7 +642,8 @@ body.touch-ui .footnote { display: none; }
     display: flex;
     align-items: stretch;
     justify-content: center;
-    overflow: clip;
+    overflow: hidden;
+  overflow: clip;
     background: #0a1214;
   }
   .playfield canvas {
@@ -620,6 +664,7 @@ body.touch-ui .footnote { display: none; }
   body.touch-ui { overflow: hidden; }
   body.touch-ui .game-shell {
     width: 100%;
+    height: 100vh;
     height: 100dvh;
     padding: 0;
     display: flex;
@@ -654,7 +699,8 @@ body.touch-ui .footnote { display: none; }
     display: flex;
     align-items: stretch;
     justify-content: center;
-    overflow: clip;
+    overflow: hidden;
+  overflow: clip;
     background: #0a1214;
   }
   body.touch-ui .playfield canvas {
@@ -676,6 +722,7 @@ body.touch-ui .footnote { display: none; }
   body { overflow: hidden; }
   .game-shell {
     width: 100%;
+    height: 100vh;
     height: 100dvh;
     padding: 0;
     display: flex;
@@ -716,15 +763,25 @@ body.touch-ui .footnote { display: none; }
     container-type: size;
     display: grid;
     place-items: center;
-    overflow: clip;
+    overflow: hidden;
+  overflow: clip;
     background: #0a1214;
   }
   .playfield canvas {
-    inline-size: min(100cqi, calc(100cqb * 15 / 7));
-    block-size: auto;
-    max-inline-size: 100%;
-    max-block-size: 100%;
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
     aspect-ratio: 15 / 7;
+    object-fit: contain;
+  }
+  @supports (width: 1cqi) {
+    .playfield canvas {
+      inline-size: min(100cqi, calc(100cqb * 15 / 7));
+      block-size: auto;
+      max-inline-size: 100%;
+      max-block-size: 100%;
+    }
   }
   .overlay-card { padding: 14px 18px; }
   .overlay-stars { font-size: 22px; margin-bottom: 4px; }
@@ -752,7 +809,8 @@ body.touch-ui .footnote { display: none; }
     grid-row: 1;
     justify-content: center;
     align-items: flex-end;
-    overflow: clip;
+    overflow: hidden;
+  overflow: clip;
     padding: 10px 8px max(18px, calc(env(safe-area-inset-bottom) + 12px)) max(14px, env(safe-area-inset-left));
     background: #0f1819;
     border-inline-end: 1px solid #283836;
@@ -765,7 +823,8 @@ body.touch-ui .footnote { display: none; }
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    overflow: clip;
+    overflow: hidden;
+  overflow: clip;
     padding: 10px max(14px, env(safe-area-inset-right)) max(16px, calc(env(safe-area-inset-bottom) + 10px)) 8px;
     background: #0f1819;
     border-inline-start: 1px solid #283836;
@@ -795,7 +854,8 @@ body.touch-ui .footnote { display: none; }
     justify-content: flex-end;
     align-items: center;
     gap: 10px;
-    overflow: clip;
+    overflow: hidden;
+  overflow: clip;
     padding: 8px 6px max(16px, calc(env(safe-area-inset-bottom) + 10px));
     border-radius: 0;
     border: 0;
@@ -839,7 +899,8 @@ body.touch-ui .footnote { display: none; }
     grid-row: 1;
     justify-content: center;
     align-items: flex-end;
-    overflow: clip;
+    overflow: hidden;
+  overflow: clip;
     padding: 10px 8px max(18px, calc(env(safe-area-inset-bottom) + 12px)) max(14px, env(safe-area-inset-left));
     background: #0f1819;
     border-inline-end: 1px solid #283836;
@@ -852,7 +913,8 @@ body.touch-ui .footnote { display: none; }
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    overflow: clip;
+    overflow: hidden;
+  overflow: clip;
     padding: 10px max(14px, env(safe-area-inset-right)) max(16px, calc(env(safe-area-inset-bottom) + 10px)) 8px;
     background: #0f1819;
     border-inline-start: 1px solid #283836;
@@ -882,7 +944,8 @@ body.touch-ui .footnote { display: none; }
     justify-content: flex-end;
     align-items: center;
     gap: 10px;
-    overflow: clip;
+    overflow: hidden;
+  overflow: clip;
     padding: 8px 6px max(16px, calc(env(safe-area-inset-bottom) + 10px));
     border-radius: 0;
     border: 0;
