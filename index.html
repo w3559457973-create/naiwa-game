@@ -2,21 +2,21 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#131a1c">
   <title>奶娃与丢你老母 · 地下水闸</title>
   <link rel="preload" as="image" href="assets/water-sluice.webp" type="image/webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=6">
-  <script src="game.js?v=6" defer></script>
+  <link rel="stylesheet" href="style.css?v=15">
+  <script src="game.js?v=15" defer></script>
 </head>
 <body>
   <main class="game-shell">
     <header class="masthead">
       <div class="title-group">
         <span class="mark" aria-hidden="true"><i></i><i></i></span>
-        <h1>奶娃<span>与</span>丢你老母</h1>
+        <h1><span id="title-p1">奶娃</span><span class="title-sep">与</span><span id="title-p2">丢你老母</span></h1>
       </div>
-      <div class="masthead-meta" id="masthead-meta">双人同键盘 / 单人切换 · 6 关</div>
+      <div class="masthead-meta" id="masthead-meta">双人同键盘 / 单人切换 · 7 关</div>
     </header>
 
     <section class="stage" id="stage" aria-label="地下水闸关卡">
@@ -29,6 +29,7 @@
             <option value="3">第 04 关</option>
             <option value="4">第 05 关</option>
             <option value="5">第 06 关</option>
+            <option value="6">第 07 关</option>
           </select>
           <h2 id="level-title">地下水闸</h2>
         </div>
@@ -38,6 +39,7 @@
             <div class="stat"><span>用时</span><strong id="timer">00:00</strong></div>
           </div>
           <div class="actions">
+            <button id="skin-toggle" type="button" aria-label="切换角色皮肤" title="切换皮肤：经典 / 灭霸与小浣熊 (K)"><span class="skin-dot" aria-hidden="true"></span><span id="skin-label">换肤</span></button>
             <button id="mode-toggle" type="button" aria-label="切换操作模式" title="切换单人/双人模式"><span class="mode-dot" aria-hidden="true"></span><span id="mode-label">双人</span></button>
             <button id="cam-toggle" type="button" aria-label="切换视角" aria-pressed="false" title="切换视角：全局 / 特写跟随 (C)"><span id="cam-label">全局</span></button>
             <button id="fullscreen" type="button" aria-label="全屏" title="全屏"><span id="fullscreen-label">全屏</span></button>
@@ -98,17 +100,17 @@
             </div>
           </div>
           <div class="touch-dual">
-            <div class="touch-pad touch-p1" aria-label="奶娃触控">
+            <div class="touch-pad touch-p1" id="touch-p1" aria-label="奶娃触控">
               <div class="touch-dpad" data-dpad="p1">
                 <button type="button" tabindex="-1" class="touch-btn touch-dir" data-touch="p1-left" aria-label="奶娃向左">◀</button>
                 <button type="button" tabindex="-1" class="touch-btn touch-dir" data-touch="p1-right" aria-label="奶娃向右">▶</button>
               </div>
               <div class="touch-acts">
-                <button type="button" tabindex="-1" class="touch-btn touch-skill" data-touch="p1-skill" aria-label="奶娃推进"><strong>F</strong><span>推进</span></button>
+                <button type="button" tabindex="-1" class="touch-btn touch-skill" data-touch="p1-skill" aria-label="奶娃推进"><strong>F</strong><span id="touch-p1-skill-label">推进</span></button>
                 <button type="button" tabindex="-1" class="touch-btn touch-jump" data-touch="p1-jump" aria-label="奶娃跳跃">跳</button>
               </div>
             </div>
-            <div class="touch-pad touch-p2" aria-label="小狗触控">
+            <div class="touch-pad touch-p2" id="touch-p2" aria-label="小狗触控">
               <div class="touch-dpad" data-dpad="p2">
                 <button type="button" tabindex="-1" class="touch-btn touch-dir" data-touch="p2-left" aria-label="小狗向左">◀</button>
                 <button type="button" tabindex="-1" class="touch-btn touch-dir" data-touch="p2-right" aria-label="小狗向右">▶</button>
@@ -125,13 +127,13 @@
 
     <section class="controls" aria-label="双人键位">
       <article class="control player-one" id="card-p1" data-player="0">
-        <img src="assets/naiwa.webp" alt="" class="portrait" width="47" height="47">
-        <div class="player-label"><h3>奶娃 <span class="active-tag">控制中</span></h3><p id="naiwa-hint">可过金色池</p></div>
-        <div class="keys"><span><kbd>A</kbd><kbd>D</kbd><small>移动</small></span><span><kbd>W</kbd><small>跳跃</small></span><span class="skill"><kbd>F</kbd><small>推进</small></span></div>
+        <img id="p1-portrait" src="assets/naiwa.webp" alt="" class="portrait" width="47" height="47">
+        <div class="player-label"><h3><span id="p1-name">奶娃</span> <span class="active-tag">控制中</span></h3><p id="naiwa-hint">可过金色池</p></div>
+        <div class="keys"><span><kbd>A</kbd><kbd>D</kbd><small>移动</small></span><span><kbd>W</kbd><small>跳跃</small></span><span class="skill"><kbd>F</kbd><small id="p1-skill-label">推进</small></span></div>
       </article>
       <article class="control player-two" id="card-p2" data-player="1">
-        <img src="assets/dog.webp" alt="" class="portrait" width="47" height="47">
-        <div class="player-label"><h3>丢你老母 <span class="active-tag">控制中</span></h3><p id="dog-hint">可过青色池</p></div>
+        <img id="p2-portrait" src="assets/dog.webp" alt="" class="portrait" width="47" height="47">
+        <div class="player-label"><h3><span id="p2-name">丢你老母</span> <span class="active-tag">控制中</span></h3><p id="dog-hint">可过青色池</p></div>
         <div class="keys"><span><kbd>←</kbd><kbd>→</kbd><small>移动</small></span><span><kbd>↑</kbd><small>跳跃</small></span><span class="skill"><kbd>↓</kbd><small>钻洞/急坠</small></span></div>
       </article>
     </section>

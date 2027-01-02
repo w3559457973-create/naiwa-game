@@ -3,15 +3,15 @@
 const canvas = document.querySelector('#game');
 const ctx = canvas.getContext('2d');
 const ui = Object.fromEntries([
-  'stage', 'playfield', 'level-select', 'level-title', 'crystals', 'timer', 'objective',
-  'naiwa-hint', 'dog-hint', 'mode-toggle', 'mode-label', 'cam-toggle', 'cam-label',
+  'stage', 'playfield', 'title-p1', 'title-p2', 'level-select', 'level-title', 'crystals', 'timer', 'objective',
+  'naiwa-hint', 'dog-hint', 'skin-toggle', 'skin-label', 'mode-toggle', 'mode-label', 'cam-toggle', 'cam-label',
   'fullscreen', 'fullscreen-label', 'mute', 'mute-label',
   'pause', 'pause-label', 'restart', 'overlay', 'overlay-stars',
   'overlay-title', 'overlay-detail', 'overlay-sub', 'overlay-summary',
   'overlay-share', 'overlay-secondary', 'overlay-action',
   'touch-controls', 'touch-switch', 'touch-switch-img', 'touch-switch-label',
-  'touch-skill', 'touch-skill-key', 'touch-skill-label',
-  'card-p1', 'card-p2', 'footnote',
+  'touch-skill', 'touch-skill-key', 'touch-skill-label', 'touch-p1', 'touch-p1-skill-label', 'touch-p2',
+  'card-p1', 'card-p2', 'p1-portrait', 'p1-name', 'p1-skill-label', 'p2-portrait', 'p2-name', 'footnote',
 ].map(id => [id, document.getElementById(id)]));
 
 const WIDTH = 1200;
@@ -21,8 +21,22 @@ const MINT = '#7de8cf';
 const FLOOR = 486;
 const STEP = 1 / 120;
 const LAUGH_FRAMES = [31, 57, 88, 114, 145, 171, 202, 228, 259, 290, 316, 347, 373, 404, 430, 460];
-const LAUGH_TIME = LAUGH_FRAMES.at(-1) / 1000;
+const LAUGH_TIME = LAUGH_FRAMES[LAUGH_FRAMES.length - 1] / 1000;
+function replaceAllText(str, find, repl) {
+  return String(str).split(find).join(repl);
+}
+function drawRoundRectPath(context, x, y, w, h, r) {
+  const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+  context.beginPath();
+  context.moveTo(x + rad, y);
+  context.arcTo(x + w, y, x + w, y + h, rad);
+  context.arcTo(x + w, y + h, x, y + h, rad);
+  context.arcTo(x, y + h, x, y, rad);
+  context.arcTo(x, y, x + w, y, rad);
+  context.closePath();
+}
 const DOG_DUCK_HEIGHT = 19;
+const NAIWA_DUCK_HEIGHT = 20;
 const LAVA = '#ff8953';
 const FROST = '#a5ebff';
 const LEAF = '#bcec81';
@@ -34,6 +48,42 @@ const VIOLET = '#a855f7';
 const CYBER_YEL = '#ffe600';
 const PROGRESS_KEY = 'naiwa-progress-v1';
 const MUTE_KEY = 'naiwa-muted';
+const SKIN_KEY = 'naiwa-skin-v1';
+const SKINS = [
+  {
+    id: 'classic',
+    label: '经典',
+    titleP1: '奶娃',
+    titleP2: '丢你老母',
+    gameTitle: '奶娃与丢你老母',
+    p1: { label: '奶娃', cardName: '奶娃', url: 'assets/naiwa.webp', portraitUrl: 'assets/naiwa.webp', crop: [38, 11, 198, 238], drawH: 62, laughSprite: true, skillType: 'fart', skillLabel: '推进' },
+    p2: { label: '小狗', cardName: '丢你老母', url: 'assets/dog.webp', portraitUrl: 'assets/dog.webp', crop: [22, 4, 209, 251], drawH: 51 },
+  },
+  {
+    id: 'thanos-raccoon',
+    label: '灭霸浣熊',
+    titleP1: '灭霸',
+    titleP2: '小浣熊',
+    gameTitle: '灭霸与小浣熊',
+    p1: { label: '灭霸', cardName: '灭霸', url: 'assets/thanos.webp', portraitUrl: 'assets/thanos.webp', crop: [76, 6, 104, 244], drawH: 66, laughSprite: false, skillType: 'snap', skillLabel: '响指' },
+    p2: { label: '小浣熊', cardName: '小浣熊', url: 'assets/raccoon.webp', portraitUrl: 'assets/raccoon-portrait.webp', crop: [55, 6, 146, 244], drawH: 56 },
+  },
+];
+const skinImages = new Map();
+for (const skin of SKINS) {
+  for (const part of [skin.p1, skin.p2]) {
+    if (!skinImages.has(part.url)) {
+      const img = new Image();
+      img.src = part.url;
+      skinImages.set(part.url, img);
+    }
+    if (part.portraitUrl && !skinImages.has(part.portraitUrl)) {
+      const pimg = new Image();
+      pimg.src = part.portraitUrl;
+      skinImages.set(part.portraitUrl, pimg);
+    }
+  }
+}
 const walls = [{ x: 0, y: 0, w: 40, h: HEIGHT }, { x: 1160, y: 0, w: 40, h: HEIGHT }];
 const ceiling = { x: 40, y: 0, w: 1120, h: 91 };
 
@@ -220,7 +270,7 @@ const levels = [
       { x: 480, y: 464, w: 44, h: 8, vy: -610 },
     ],
     portals: [
-      { x: 816, y: 294, w: 26, h: 48, color: CYAN },
+      { x: 816, y: 294, w: 26, h: 48, color: CYAN, oneWay: true },
       { x: 245, y: 156, w: 26, h: 48, color: NEON },
     ],
     gate: { x: 710, y: 224, w: 17, h: 118 },
@@ -256,6 +306,68 @@ const levels = [
       { x: 688, y: 452, owner: 1 }, { x: 898, y: 432, owner: 1 }, { x: 1038, y: 434, owner: 1 },
     ],
   },
+  {
+    id: 'space', title: '星际奇点', parTime: 105, extreme: true, space: true, noBoost: true, piggyback: true,
+    start: [{ x: 64, y: 486 }, { x: 122, y: 486 }],
+    description: '星际奇点：技能禁用！灭霸踩小浣熊头登高台启动星桥，小浣熊穿黑洞激光舱激活星核，两人借失重星云躲陨石登逃生舱！',
+    platforms: [
+      { x: 40, y: 486, w: 225, h: 74 },
+      { x: 375, y: 486, w: 345, h: 74 },
+      { x: 850, y: 486, w: 310, h: 74 },
+      { x: 425, y: 372, w: 280, h: 18 },
+      { x: 325, y: 296, w: 95, h: 16 },
+      { x: 830, y: 332, w: 120, h: 16 },
+      { x: 1015, y: 372, w: 145, h: 18 },
+      { x: 495, y: 224, w: 365, h: 20 },
+      { x: 945, y: 224, w: 215, h: 20 },
+    ],
+    tunnel: [{ x: 865, y: 372, w: 135, h: 90 }],
+    pools: [],
+    blackHoles: [
+      { x: 265, y: 504, w: 110, h: 56, pullRadius: 40, pullStrength: 105, label: '黑洞' },
+      { x: 720, y: 504, w: 130, h: 56, pullRadius: 80, pullStrength: 115, bridgeShield: true, label: '黑洞' },
+    ],
+    gravityZones: [
+      { x: 705, y: 175, w: 310, h: 205, scale: 0.56 },
+    ],
+    gate: null,
+    plate: null,
+    lever: { x: 660, y: 330, w: 24, h: 42 },
+    bridge: { x: 720, y: 486, w: 130, h: 16 },
+    beamHatch: { x: 860, y: 224, w: 85, h: 20 },
+    beamSwitch: { x: 816, y: 182, w: 26, h: 42 },
+    tractorBeam: { x: 866, y: 190, w: 72, h: 150 },
+    spaceCore: { x: 1038, y: 444, w: 28, h: 42 },
+    portals: [
+      { x: 1108, y: 438, w: 28, h: 48, color: CYAN, oneWay: true },
+      { x: 1086, y: 324, w: 28, h: 48, color: LIME },
+    ],
+    lasers: [
+      { x: 932, y: 462, w: 12, h: 24, period: 2.1, warnStart: 0.85, activeStart: 1.25, activeEnd: 1.75 },
+    ],
+    meteors: [
+      { x0: 695, x1: 455, y: 453, h: 11, w: 26, period: 3.1, warn: 0.65, fly: 0.95, offset: 0.0, kind: 'duck' },
+      { x0: 695, x1: 455, y: 471, h: 11, w: 26, period: 3.1, warn: 0.65, fly: 0.95, offset: 1.55, kind: 'jump' },
+      { x0: 845, x1: 505, y: 191, h: 11, w: 26, period: 2.7, warn: 0.60, fly: 0.95, offset: 0.6, kind: 'duck' },
+    ],
+    drones: [
+      { x: 455, y: 348, w: 22, travel: 110, seconds: 1.75 },
+      { x: 645, y: 200, w: 22, travel: 110, seconds: 1.65 },
+    ],
+    fallingIce: [
+      { x: 580, y: 98, w: 20, travel: 120, offset: 0 },
+    ],
+    checkpoint: [{ x: 655, y: 372 }, { x: 418, y: 486 }],
+    signs: { crawl: [932, 444] },
+    barriers: [{ x: 985, y: 91, w: 16, h: 133 }],
+    exits: [{ x: 1028, y: 157, w: 48, h: 67 }, { x: 1094, y: 168, w: 48, h: 56 }],
+    crystals: [
+      { x: 320, y: 446, owner: 0 }, { x: 520, y: 336, owner: 0 }, { x: 902, y: 278, owner: 0 },
+      { x: 660, y: 186, owner: 0 }, { x: 940, y: 186, owner: 0 },
+      { x: 550, y: 446, owner: 1 }, { x: 902, y: 468, owner: 1 }, { x: 1118, y: 412, owner: 1 },
+      { x: 1068, y: 336, owner: 1 }, { x: 785, y: 186, owner: 1 },
+    ],
+  },
 ];
 
 const ropes = [
@@ -264,8 +376,8 @@ const ropes = [
 ];
 
 const players = [
-  { label: '奶娃', color: GOLD, w: 31, standingH: 37, left: 'KeyA', right: 'KeyD', jump: 'KeyW', url: 'assets/naiwa.webp', crop: [38, 11, 198, 238], drawH: 62 },
-  { label: '小狗', color: MINT, w: 31, standingH: 33, left: 'ArrowLeft', right: 'ArrowRight', jump: 'ArrowUp', url: 'assets/dog.webp', crop: [22, 4, 209, 251], drawH: 51 },
+  { label: '奶娃', color: GOLD, w: 31, standingH: 37, left: 'KeyA', right: 'KeyD', jump: 'KeyW', url: 'assets/naiwa.webp', portraitUrl: 'assets/naiwa.webp', crop: [38, 11, 198, 238], drawH: 62 },
+  { label: '小狗', color: MINT, w: 31, standingH: 33, left: 'ArrowLeft', right: 'ArrowRight', jump: 'ArrowUp', url: 'assets/dog.webp', portraitUrl: 'assets/dog.webp', crop: [22, 4, 209, 251], drawH: 51 },
 ];
 const [naiwa, dog] = players;
 const laughImage = new Image();
@@ -286,12 +398,20 @@ const towerScenery = new Image();
 towerScenery.onload = () => { if (level.id === 'tower') createBackdrop(); };
 towerScenery.src = 'assets/ancient-tower.webp';
 
-for (const player of players) {
-  player.image = new Image();
-  player.image.src = player.url;
-}
+players[0].image = skinImages.get(players[0].url);
+players[1].image = skinImages.get(players[1].url);
 
 const queryParams = new URLSearchParams(window.location.search);
+function resolveSkinId(raw) {
+  if (!raw) return null;
+  const v = String(raw).toLowerCase();
+  if (v === 'thanos' || v === 'thanos-raccoon') return 'thanos-raccoon';
+  if (v === 'classic') return 'classic';
+  return null;
+}
+let savedSkinId = null;
+try { savedSkinId = resolveSkinId(localStorage.getItem(SKIN_KEY)); } catch {}
+let currentSkin = SKINS.find(s => s.id === (resolveSkinId(queryParams.get('skin')) || savedSkinId || 'classic')) || SKINS[0];
 const forceTouch = queryParams.get('touch') === '1';
 const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches || forceTouch;
 if (forceTouch) document.body.classList.add('touch-ui');
@@ -313,6 +433,8 @@ const cues = {
   laugh: new Audio('assets/laugh.wav'),
   boost: new Audio('assets/boost.wav'),
   dog: new Audio('assets/dog-reply.wav'),
+  raccoonReply: new Audio('assets/raccoon-reply.wav'),
+  thanosSnap: new Audio('assets/thanos-snap.wav'),
 };
 for (const clip of Object.values(cues)) clip.preload = 'auto';
 
@@ -374,6 +496,12 @@ function playSfx(type, extra = 0) {
     tone(480, 1180, 0.18, 0.05, 'triangle', 0.03);
   } else if (type === 'pad') {
     tone(260, 780, 0.16, 0.075, 'triangle', 0);
+  } else if (type === 'charge') {
+    tone(140, 320, 0.28, 0.055, 'sine', 0);
+    tone(210, 480, 0.26, 0.032, 'triangle', 0.02);
+  } else if (type === 'snap') {
+    tone(1950, 520, 0.045, 0.075, 'triangle', 0);
+    tone(1318, 2637, 0.16, 0.045, 'sine', 0.015);
   } else if (type === 'win') {
     [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.22, 0.075, 'triangle', i * 0.09));
   }
@@ -445,6 +573,7 @@ function relayWindowSeconds() {
 
 const particles = [];
 const callouts = [];
+const snapWaves = [];
 let state;
 let levelIndex = 0;
 let level = levels[0];
@@ -504,9 +633,23 @@ function inputRight(index) {
 function inputDownDog() {
   if (controlMode === 'single') {
     if (activePlayer !== 1) return false;
-    return keysHeld.has('ArrowDown') || keysHeld.has('KeyF') || hasTouch('single-skill');
+    return keysHeld.has('ArrowDown') || keysHeld.has('KeyS') || keysHeld.has('KeyF') || hasTouch('single-skill');
   }
   return keysHeld.has('ArrowDown') || hasTouch('p2-skill');
+}
+
+function inputDownNaiwa() {
+  if (!level.noBoost) return false;
+  if (controlMode === 'single') return activePlayer === 0 && (keysHeld.has('KeyS') || keysHeld.has('ArrowDown') || hasTouch('single-skill'));
+  return keysHeld.has('KeyS') || hasTouch('p1-skill');
+}
+
+function syncSkillLabels() {
+  const noBoost = Boolean(level && level.noBoost);
+  if (ui['p1-skill-label']) ui['p1-skill-label'].textContent = noBoost ? '禁用/S蹲' : currentSkin.p1.skillLabel;
+  if (ui['touch-p1-skill-label']) ui['touch-p1-skill-label'].textContent = noBoost ? '下蹲' : currentSkin.p1.skillLabel;
+  if (ui['touch-skill-key']) ui['touch-skill-key'].textContent = activePlayer === 0 ? (noBoost ? '↓' : 'F') : '↓';
+  if (ui['touch-skill-label']) ui['touch-skill-label'].textContent = activePlayer === 0 ? (noBoost ? '下蹲' : currentSkin.p1.skillLabel) : '钻洞';
 }
 
 function syncControlModeUI() {
@@ -520,13 +663,76 @@ function syncControlModeUI() {
   ui['card-p1'].classList.toggle('is-active', controlMode === 'single' && activePlayer === 0);
   ui['card-p2'].classList.toggle('is-active', controlMode === 'single' && activePlayer === 1);
   const current = players[activePlayer];
-  ui['touch-switch-img'].src = current.url;
+  ui['touch-switch-img'].src = current.portraitUrl || current.url;
   ui['touch-switch-label'].textContent = current.label;
-  ui['touch-skill-key'].textContent = activePlayer === 0 ? 'F' : '↓';
-  ui['touch-skill-label'].textContent = activePlayer === 0 ? '推进' : '钻洞';
+  syncSkillLabels();
   ui.footnote.textContent = controlMode === 'single'
-    ? '单人切换模式：WASD / 方向键移动 · Tab 或 空格 切换奶娃/小狗 · C 切换视角 · M 静音'
-    : '同一台电脑，两人同键盘游玩 · C 切换视角 · M 静音 · 也可点右上角切换「单人」模式。';
+    ? applySkinNames('单人切换模式：WASD / 方向键移动 · Tab 或 空格 切换奶娃/小狗 · K 换肤 · C 切换视角 · M 静音')
+    : '同一台电脑，两人同键盘游玩 · K 换肤 · C 切换视角 · M 静音 · 也可点右上角切换「单人」模式。';
+}
+
+function applySkinNames(text) {
+  if (!text) return text;
+  let out = replaceAllText(
+    replaceAllText(
+      replaceAllText(text, '丢你老母', currentSkin.titleP2),
+      '奶娃', currentSkin.p1.label
+    ),
+    '小狗', currentSkin.p2.label
+  );
+  if (currentSkin.p1.skillType === 'snap') {
+    out = replaceAllText(out, '按 F 推进', '按 F 打响指');
+    out = replaceAllText(out, 'F 推进', 'F 打响指');
+    out = replaceAllText(out, '推进去拉杆', '打响指去拉杆');
+    out = replaceAllText(out, '推进上高台', '打响指上高台');
+  }
+  return out;
+}
+
+function applySkin(skinId, announce = false) {
+  const next = SKINS.find(s => s.id === skinId) || SKINS[0];
+  currentSkin = next;
+  try { localStorage.setItem(SKIN_KEY, currentSkin.id); } catch {}
+  document.body.dataset.skin = currentSkin.id;
+
+  const p1 = currentSkin.p1;
+  const p2 = currentSkin.p2;
+  Object.assign(players[0], { label: p1.label, url: p1.url, portraitUrl: p1.portraitUrl || p1.url, crop: p1.crop, drawH: p1.drawH, image: skinImages.get(p1.url) });
+  Object.assign(players[1], { label: p2.label, url: p2.url, portraitUrl: p2.portraitUrl || p2.url, crop: p2.crop, drawH: p2.drawH, image: skinImages.get(p2.url) });
+
+  if (ui['title-p1']) ui['title-p1'].textContent = currentSkin.titleP1;
+  if (ui['title-p2']) ui['title-p2'].textContent = currentSkin.titleP2;
+  if (ui['p1-portrait']) ui['p1-portrait'].src = p1.portraitUrl || p1.url;
+  if (ui['p1-name']) ui['p1-name'].textContent = p1.cardName;
+  syncSkillLabels();
+  if (ui['p2-portrait']) ui['p2-portrait'].src = p2.portraitUrl || p2.url;
+  if (ui['p2-name']) ui['p2-name'].textContent = p2.cardName;
+  if (ui['touch-p1']) ui['touch-p1'].setAttribute('aria-label', `${p1.label}触控`);
+  if (ui['touch-p2']) ui['touch-p2'].setAttribute('aria-label', `${p2.label}触控`);
+  if (ui['skin-toggle']) {
+    const nextSkin = SKINS[(SKINS.indexOf(currentSkin) + 1) % SKINS.length];
+    ui['skin-toggle'].title = `当前皮肤：${currentSkin.gameTitle}，点击切为${nextSkin.gameTitle} (K)`;
+    ui['skin-toggle'].setAttribute('aria-label', `当前皮肤${currentSkin.gameTitle}，点击切换为${nextSkin.gameTitle}`);
+  }
+  if (typeof level !== 'undefined' && level) {
+    document.title = `${currentSkin.gameTitle} · ${level.title}`;
+    canvas.setAttribute('aria-label', applySkinNames(level.description));
+  }
+  syncControlModeUI();
+  lastUI = '';
+  refreshUI();
+  if (announce) {
+    playSfx('switch', currentSkin.id === 'thanos-raccoon' ? 1 : 0);
+    vibrate(14);
+    for (const p of players) burst(p.x + p.w / 2, p.y + p.h / 2, currentSkin.id === 'thanos-raccoon' ? '#c084fc' : p.color, 14);
+    const active = players[activePlayer];
+    addCallout(active.x + active.w / 2, active.y - 34, `皮肤：${currentSkin.gameTitle}`, currentSkin.id === 'thanos-raccoon' ? '#d8b4fe' : GOLD, 1.15);
+  }
+}
+
+function cycleSkin() {
+  const idx = SKINS.indexOf(currentSkin);
+  applySkin(SKINS[(idx + 1) % SKINS.length].id, true);
 }
 
 function setControlMode(nextMode) {
@@ -578,11 +784,12 @@ function setMuted(nextMuted) {
 }
 
 function syncCanvasViewport() {
+  if (typeof state === 'undefined' || !state || !Number.isFinite(naiwa.x) || !Number.isFinite(dog.x)) return;
   const isTouchLayout = isCoarsePointer || document.body.classList.contains('touch-ui');
   const rect = (ui.playfield || canvas).getBoundingClientRect();
   let targetW = WIDTH;
   let targetH = HEIGHT;
-  if (isTouchLayout && rect.width > 0 && rect.height > 0 && (rect.width / rect.height) < 1.65) {
+  if (isTouchLayout && rect.width >= 100 && rect.height >= 100 && (rect.width / rect.height) < 1.65) {
     targetH = HEIGHT;
     targetW = Math.max(360, Math.min(WIDTH, Math.round(HEIGHT * (rect.width / rect.height))));
   }
@@ -607,6 +814,8 @@ function getCameraTarget() {
     focusX = p.x + p.w / 2;
     focusY = p.y + p.h / 2 - 12;
   }
+  if (!Number.isFinite(focusX)) focusX = WIDTH / 2;
+  if (!Number.isFinite(focusY)) focusY = HEIGHT / 2;
   return {
     x: halfW >= WIDTH / 2 ? WIDTH / 2 : Math.max(halfW, Math.min(WIDTH - halfW, focusX)),
     y: halfH >= HEIGHT / 2 ? HEIGHT / 2 : Math.max(halfH, Math.min(HEIGHT - halfH, focusY)),
@@ -625,10 +834,13 @@ function selectLevel(index) {
   if (!levels[index]) return;
   levelIndex = index;
   level = levels[index];
-  document.title = `奶娃与丢你老母 · ${level.title}`;
+  document.title = `${currentSkin.gameTitle} · ${level.title}`;
   ui['level-select'].value = String(index);
   ui['level-title'].textContent = level.title;
-  if (level.cyber) {
+  if (level.space) {
+    ui['naiwa-hint'].textContent = '禁用技能 · 踩队友头 / S 下蹲';
+    ui['dog-hint'].textContent = '托举队友 · ↓ 蹲躲陨石';
+  } else if (level.cyber) {
     ui['naiwa-hint'].textContent = '滑玻璃 · 躲激光与无人机';
     ui['dog-hint'].textContent = '钻激光隧道 · 踩稳接力板';
   } else if (level.towerGear) {
@@ -643,7 +855,8 @@ function selectLevel(index) {
   }
   ui.stage.dataset.level = level.id;
   ui.stage.setAttribute('aria-label', `${level.title}关卡`);
-  canvas.setAttribute('aria-label', level.description);
+  canvas.setAttribute('aria-label', applySkinNames(level.description));
+  syncSkillLabels();
   refreshLevelOptions();
   createBackdrop();
   reset();
@@ -654,6 +867,7 @@ function reset(fromCheckpoint = false) {
   stopCues();
   particles.length = 0;
   callouts.length = 0;
+  snapWaves.length = 0;
   const saved = fromCheckpoint && level.checkpoint && state.latched ? state : null;
   state = {
     mode: 'playing', started: Boolean(saved), time: saved?.time ?? 0, motion: 0,
@@ -668,6 +882,7 @@ function reset(fromCheckpoint = false) {
     shake: 0, shakeMag: 0, flash: 0,
     usedBoost: Boolean(saved), usedCrawl: Boolean(saved),
     phase: 0, phaseCooldown: 0,
+    spaceTask2: Boolean(saved?.spaceTask2), beamOpen: Boolean(saved?.beamOpen), ridingDog: false, wasRidingDog: false, rideVoiceCd: 0,
     winResult: null,
   };
   const spawns = saved ? level.checkpoint : level.start;
@@ -699,10 +914,11 @@ function stopCues() {
 }
 
 function gateOpen() {
-  return state.plate || state.latched;
+  return !level.gate || state.plate || state.latched;
 }
 
 function exitsOpen() {
+  if (level.space) return state.latched && state.spaceTask2;
   return level.exitPlates ? state.exitPower : state.latched;
 }
 
@@ -718,7 +934,7 @@ function isOn(player, surface) {
 function refreshUI() {
   const elapsed = Math.floor(state.time);
   const charge = Math.ceil(state.charge * 10) / 10;
-  const uiState = `${elapsed}/${state.crystals.size}/${state.mode}/${state.plate}/${state.liftReady}/${state.latched}/${state.exitPower}/${state.exitPressed.join()}/${charge}/${naiwa.hanging}/${state.phase}/${state.death}/${controlMode}/${activePlayer}`;
+  const uiState = `${elapsed}/${state.crystals.size}/${state.mode}/${state.plate}/${state.liftReady}/${state.latched}/${state.spaceTask2}/${state.beamOpen}/${state.exitPower}/${state.exitPressed.join()}/${charge}/${naiwa.hanging}/${state.phase}/${state.death}/${controlMode}/${activePlayer}`;
   if (lastUI === uiState) return;
   lastUI = uiState;
   ui.timer.textContent = formatTime(elapsed);
@@ -772,11 +988,20 @@ function refreshUI() {
     }
     if (state.exitPower) objective = '飞城终极闸门开启！冲进出口拿下传说！';
   }
+  if (level.space) {
+    objective = '【禁用技能】躲黑洞和陨石（↓/S下蹲躲高陨石，跳躲低陨石），灭霸踩小浣熊头登中层拉杆！';
+    if (state.latched && !state.spaceTask2 && !state.beamOpen) objective = '星桥已铺好！灭霸踏左侧陨石上三层开光束开关，小浣熊过黑洞钻激光底舱激活星核！';
+    if (state.latched && !state.spaceTask2 && state.beamOpen) objective = '牵引光束已开启！小浣熊快去激活底舱星核，再从跃迁门踏上失重光束浮向三层！';
+    if (state.latched && state.spaceTask2 && !state.beamOpen) objective = '星核激活、顶门已开！请灭霸踏左侧陨石上三层打开光束开关，放小浣熊浮上来！';
+    if (state.latched && state.spaceTask2 && state.beamOpen) objective = '牵引光束启动！小浣熊进右下跃迁门到失重星云，顺光束直飘三层会合冲进逃生舱！';
+    if (!state.latched && state.spaceTask2) objective = '星核已激活！还需灭霸踩小浣熊头登中层拉杆铺出星桥，并上三层开光束开关！';
+  }
   if (state.mode === 'failed') {
     const destination = level.checkpoint && state.latched ? '检查点' : '起点';
     objective = `${state.death}${state.deathSource}。按跳键立即回到${destination}。`;
   }
   if (state.mode === 'won') objective = '两人都已抵达出口。';
+  objective = applySkinNames(objective);
   if (ui.objective.textContent !== objective) ui.objective.textContent = objective;
 
   const paused = state.mode === 'paused';
@@ -852,13 +1077,40 @@ function fitDog(solids) {
   if (duck) dog.buffer = 0;
 }
 
+function fitNaiwa(solids) {
+  if (!level.noBoost) {
+    if (naiwa.h !== naiwa.standingH) {
+      naiwa.y += naiwa.h - naiwa.standingH;
+      naiwa.h = naiwa.standingH;
+    }
+    return;
+  }
+  const standing = { ...naiwa, y: naiwa.y + naiwa.h - naiwa.standingH, h: naiwa.standingH };
+  const cannotStand = naiwa.h === NAIWA_DUCK_HEIGHT && solids.some(solid => overlap(standing, solid));
+  const duck = (inputDownNaiwa() && naiwa.grounded) || cannotStand;
+  const h = duck ? NAIWA_DUCK_HEIGHT : naiwa.standingH;
+  naiwa.y += naiwa.h - h;
+  naiwa.h = h;
+  if (duck) naiwa.buffer = 0;
+}
+
 function startBoost() {
+  if (level.noBoost) {
+    playSfx('plate');
+    vibrate(10);
+    addCallout(naiwa.x + naiwa.w / 2, naiwa.y - 26, '本关禁用技能！踩队友头上去！', '#ffae94', 1.15);
+    return;
+  }
   if (naiwa.spentBoost || naiwa.hanging) return;
   naiwa.spentBoost = true;
   naiwa.laugh = LAUGH_TIME;
   naiwa.buffer = 0;
   state.usedBoost = true;
-  playCue('laugh');
+  if (currentSkin.p1.skillType === 'snap') {
+    playSfx('charge');
+  } else {
+    playCue('laugh');
+  }
 }
 
 function advanceBoost(dt) {
@@ -877,18 +1129,41 @@ function advanceBoost(dt) {
   naiwa.scaleY = 1.22;
   addShake(4.2, 0.16);
   vibrate(18);
-  const x = naiwa.x + naiwa.w / 2 - naiwa.face * 14;
-  const y = naiwa.y + naiwa.h - 13;
-  for (let i = 0; i < 19; i++) {
-    particles.push({ x, y, vx: -naiwa.face * (35 + Math.random() * 105), vy: 25 + Math.random() * 85, life: .28 + Math.random() * .25, color: i % 3 ? '#f0d48d' : '#adbd83', smoke: true });
+  if (currentSkin.p1.skillType === 'snap') {
+    const sx = naiwa.x + naiwa.w / 2 + naiwa.face * 12;
+    const sy = naiwa.y + naiwa.h - 40;
+    snapWaves.push({ x: sx, y: sy, r: 6, maxR: 62, life: 0.34, maxLife: 0.34 });
+    const gemColors = ['#ffd36e', '#c084fc', '#00f5ff', '#ff3b7f', '#22ff99', '#ff8c3a'];
+    for (let i = 0; i < 24; i++) {
+      const ang = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.25;
+      const spd = 75 + Math.random() * 145;
+      particles.push({
+        x: sx, y: sy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 35,
+        life: 0.34 + Math.random() * 0.28,
+        color: gemColors[i % gemColors.length],
+        spark: true,
+      });
+    }
+    playCue('thanosSnap');
+    playSfx('snap');
+    addCallout(sx, sy - 16, '啪！✨', '#ffd36e', 0.72);
+    state.replyIn = 0.12;
+  } else {
+    const x = naiwa.x + naiwa.w / 2 - naiwa.face * 14;
+    const y = naiwa.y + naiwa.h - 13;
+    for (let i = 0; i < 19; i++) {
+      particles.push({ x, y, vx: -naiwa.face * (35 + Math.random() * 105), vy: 25 + Math.random() * 85, life: .28 + Math.random() * .25, color: i % 3 ? '#f0d48d' : '#adbd83', smoke: true });
+    }
+    playCue('boost');
+    state.replyIn = .32;
   }
-  playCue('boost');
-  state.replyIn = .32;
 }
 
-function movePlayer(player, index, solids, dt) {
+function movePlayer(player, index, solids, dt, oneWayHead = null) {
   const direction = Number(inputRight(index)) - Number(inputLeft(index));
-  const ducking = player === dog && player.h === DOG_DUCK_HEIGHT;
+  const ducking = (player === dog && player.h === DOG_DUCK_HEIGHT) || (player === naiwa && player.h === NAIWA_DUCK_HEIGHT);
   const laughing = player === naiwa && player.laugh > 0;
   const boosting = player === naiwa && player.boost > 0;
   const icy = player.grounded && player.surface?.ice;
@@ -904,6 +1179,20 @@ function movePlayer(player, index, solids, dt) {
   const change = acceleration * dt;
   player.vx += Math.max(-change, Math.min(change, target - player.vx));
   if (direction) player.face = direction;
+  // Subtle gravitational pull from nearby cosmic black holes
+  if (level.blackHoles) {
+    const px = player.x + player.w / 2;
+    const py = player.y + player.h;
+    for (const bh of level.blackHoles) {
+      if (bh.bridgeShield && state.latched) continue;
+      const bcx = bh.x + bh.w / 2;
+      const distX = bcx - px;
+      if (Math.abs(distX) < (bh.w / 2 + bh.pullRadius) && py >= bh.y - 115 && py <= bh.y + 50) {
+        const strength = (1 - Math.abs(distX) / (bh.w / 2 + bh.pullRadius)) * bh.pullStrength;
+        player.vx += Math.sign(distX) * strength * dt;
+      }
+    }
+  }
   player.grace = player.grounded ? .085 : Math.max(0, player.grace - dt);
   if (player.buffer > 0 && player.grace > 0 && !ducking && !laughing && !boosting) {
     player.vy = -463;
@@ -926,10 +1215,27 @@ function movePlayer(player, index, solids, dt) {
     player.vx = 0;
   }
   const prevVy = player.vy;
+  const prevBottom = player.y + player.h;
   const wasGrounded = player.grounded;
-  player.vy = laughing && !player.grounded ? 0 : Math.min(650, player.vy + 1120 * dt);
-  if (player === dog && !wasGrounded && inputDownDog()) {
-    player.vy = Math.max(player.vy, 440);
+  let gravScale = 1;
+  if (level.gravityZones) {
+    const cx = player.x + player.w / 2;
+    const cy = player.y + player.h / 2;
+    const zone = level.gravityZones.find(z => cx >= z.x && cx <= z.x + z.w && cy >= z.y && cy <= z.y + z.h);
+    if (zone) gravScale = zone.scale;
+  }
+  const inBeam = Boolean(level.tractorBeam && state.beamOpen && overlap(player, level.tractorBeam));
+  if (inBeam) {
+    const beamVy = player.y + player.h > 224 ? -215 : -45;
+    player.vy += (beamVy - player.vy) * Math.min(1, dt * 10);
+    if (Math.random() < dt * 18) {
+      particles.push({ x: player.x + Math.random() * player.w, y: player.y + player.h, vx: (Math.random() - 0.5) * 16, vy: -90 - Math.random() * 60, life: 0.38, color: Math.random() < 0.5 ? '#38bdf8' : '#fde68a' });
+    }
+  } else {
+    player.vy = laughing && !player.grounded ? 0 : Math.min(gravScale < 1 ? 420 : 650, player.vy + 1120 * gravScale * dt);
+    if (player === dog && !wasGrounded && inputDownDog()) {
+      player.vy = Math.max(player.vy, 440);
+    }
   }
   player.y += player.vy * dt;
   player.grounded = false;
@@ -944,6 +1250,16 @@ function movePlayer(player, index, solids, dt) {
       player.y = solid.y + solid.h;
     }
     player.vy = 0;
+  }
+  // One-way piggyback landing on teammate's head (Level 7!)
+  if (oneWayHead && player.vy >= 0 && prevBottom <= oneWayHead.y + 11 && overlap(player, oneWayHead)) {
+    player.y = oneWayHead.y - player.h;
+    player.grounded = true;
+    player.surface = oneWayHead;
+    player.vy = 0;
+  }
+  if (gravScale < 1 && Math.random() < dt * 7) {
+    particles.push({ x: player.x + Math.random() * player.w, y: player.y + player.h, vx: (Math.random() - 0.5) * 18, vy: -35 - Math.random() * 25, life: 0.35, color: '#c084fccc' });
   }
   if (!wasGrounded && player.grounded && prevVy > 150) {
     player.scaleX = 1.18;
@@ -1084,13 +1400,27 @@ function gateCollider(gate, lift) {
   return { ...gate, h: gate.h * (1 - lift) };
 }
 
+function meteorState(m) {
+  const phase = (state.motion + (m.offset || 0)) % m.period;
+  if (phase < m.warn) {
+    return { warning: true, active: false, x: m.x0, y: m.y, w: m.w, h: m.h, prog: phase / m.warn };
+  }
+  if (phase < m.warn + m.fly) {
+    const t = (phase - m.warn) / m.fly;
+    return { warning: false, active: true, x: m.x0 + (m.x1 - m.x0) * t, y: m.y, w: m.w, h: m.h, prog: t };
+  }
+  return { warning: false, active: false, x: m.x0, y: m.y, w: m.w, h: m.h, prog: 0 };
+}
+
 function updateMechanisms(dt) {
-  state.prevPlate = state.plate;
-  const platePlayer = players[level.plateOwner ?? 1];
-  state.plate = isOn(platePlayer, level.plate);
-  if (state.plate && !state.prevPlate) {
-    playSfx('plate');
-    vibrate(12);
+  if (level.plate) {
+    state.prevPlate = state.plate;
+    const platePlayer = players[level.plateOwner ?? 1];
+    state.plate = isOn(platePlayer, level.plate);
+    if (state.plate && !state.prevPlate) {
+      playSfx('plate');
+      vibrate(12);
+    }
   }
   if (state.lift && !state.liftReady && state.plate && state.lift.y <= level.lift.top + 1 && isOn(naiwa, state.lift)) {
     state.liftReady = true;
@@ -1100,8 +1430,8 @@ function updateMechanisms(dt) {
     vibrate(20);
   }
   const leverPlayer = level.dogLever ? dog : naiwa;
-  const leverAllowed = level.dogLever ? true : state.plate;
-  if (!state.latched && leverAllowed && (!state.lift || state.liftReady) && (!state.vine || state.vineUsed) && overlap(leverPlayer, level.lever)) {
+  const leverAllowed = level.dogLever || !level.plate ? true : state.plate;
+  if (level.lever && !state.latched && leverAllowed && (!state.lift || state.liftReady) && (!state.vine || state.vineUsed) && overlap(leverPlayer, level.lever)) {
     state.latched = true;
     burst(level.lever.x + level.lever.w / 2, level.lever.y + 12, MINT, 18);
     playSfx('lever');
@@ -1110,6 +1440,27 @@ function updateMechanisms(dt) {
     if (level.checkpoint) {
       addCallout(level.checkpoint[0].x, level.checkpoint[0].y - 76, '检查点已激活', MINT, 1.6);
     }
+  }
+  if (level.spaceCore && !state.spaceTask2 && overlap(dog, level.spaceCore)) {
+    state.spaceTask2 = true;
+    burst(level.spaceCore.x + level.spaceCore.w / 2, level.spaceCore.y + 14, LIME, 22);
+    playSfx('lever');
+    vibrate(24);
+    addShake(3.0, 0.16);
+    addCallout(level.spaceCore.x + level.spaceCore.w / 2, level.spaceCore.y - 26, '星核激活！跃迁开启！', LIME, 1.35);
+  }
+  if (level.beamSwitch && !state.beamOpen && overlap(naiwa, level.beamSwitch)) {
+    state.beamOpen = true;
+    burst(level.beamSwitch.x + level.beamSwitch.w / 2, level.beamSwitch.y + 12, '#38bdf8', 18);
+    if (level.beamHatch) burst(level.beamHatch.x + level.beamHatch.w / 2, level.beamHatch.y + 10, GOLD, 22);
+    playSfx('lever');
+    vibrate(24);
+    addShake(3.0, 0.16);
+    addCallout(level.beamSwitch.x + level.beamSwitch.w / 2, level.beamSwitch.y - 26, '缺口已开！牵引光束启动！', '#38bdf8', 1.5);
+  }
+  if (level.space) {
+    if (state.latched && state.spaceTask2) state.exitLift = Math.min(1, state.exitLift + dt * 4);
+    return;
   }
   if (!level.exitPlates) return;
   const previous = state.exitPressed;
@@ -1162,6 +1513,13 @@ function update(dt) {
     c.y -= 26 * dt;
     if (c.life <= 0) callouts.splice(i, 1);
   }
+  for (let i = snapWaves.length - 1; i >= 0; i--) {
+    const wv = snapWaves[i];
+    wv.life -= dt;
+    const t = 1 - Math.max(0, wv.life / wv.maxLife);
+    wv.r = 6 + (wv.maxR - 6) * (1 - (1 - t) * (1 - t));
+    if (wv.life <= 0) snapWaves.splice(i, 1);
+  }
   if (state.mode === 'failed') {
     state.deathClock -= dt;
     if (state.deathClock <= 0) reset(true);
@@ -1176,22 +1534,58 @@ function update(dt) {
   moveLift(dt);
   updateVine(dt);
 
-  const blocked = !gateOpen() && !players.some(player => overlap(player, level.gate));
-  state.gateLift += Math.max(-dt * 4, Math.min(dt * 4, Number(!blocked) - state.gateLift));
+  const blocked = level.gate && !gateOpen() && !players.some(player => overlap(player, level.gate));
+  if (level.gate) state.gateLift += Math.max(-dt * 4, Math.min(dt * 4, Number(!blocked) - state.gateLift));
   const solids = [...walls, ceiling, ...level.platforms, ...level.pools, ...level.tunnel];
   if (state.ferry) solids.push(state.ferry);
   if (state.lift) solids.push(state.lift);
   if (level.bridge && state.latched) solids.push(level.bridge);
+  if (level.beamHatch && !state.beamOpen) solids.push(level.beamHatch);
   if (level.canopyBridge && state.exitPower) solids.push(level.canopyBridge);
   if (level.phasePlatforms) {
     solids.push(...level.phasePlatforms.filter(p => p.phase === state.phase));
   }
-  const gates = [gateCollider(level.gate, state.gateLift), ...(level.barriers ?? []).map((barrier, i) => gateCollider(barrier, state.vine && i === 1 ? state.lowerLift : state.exitLift))];
+  const gates = [...(level.gate ? [gateCollider(level.gate, state.gateLift)] : []), ...(level.barriers ?? []).map((barrier, i) => gateCollider(barrier, state.vine && i === 1 ? state.lowerLift : state.exitLift))];
   solids.push(...gates.filter(gate => gate.h > 1));
   fitDog(solids);
+  fitNaiwa(solids);
   advanceBoost(dt);
+  state.rideVoiceCd = Math.max(0, state.rideVoiceCd - dt);
+  const prevDogX = dog.x;
   movePlayer(dog, 1, solids, dt);
-  if (!naiwa.hanging) movePlayer(naiwa, 0, solids, dt);
+  if (level.piggyback) {
+    if (state.ridingDog) {
+      naiwa.x += dog.x - prevDogX;
+      for (const solid of solids) {
+        if (!overlap(naiwa, solid)) continue;
+        if (dog.x - prevDogX > 0) naiwa.x = solid.x - naiwa.w;
+        else if (dog.x - prevDogX < 0) naiwa.x = solid.x + solid.w;
+      }
+    }
+    const dogHead = { x: dog.x - 4, y: dog.y, w: dog.w + 8, h: 10, isDogHead: true };
+    if (!naiwa.hanging) movePlayer(naiwa, 0, solids, dt, dogHead);
+    state.ridingDog = Boolean(naiwa.grounded && naiwa.surface?.isDogHead);
+    if (state.ridingDog && !state.wasRidingDog && state.rideVoiceCd <= 0) {
+      dog.scaleX = 1.28;
+      dog.scaleY = 0.72;
+      dog.react = 0.9;
+      vibrate(14);
+      burst(dog.x + dog.w / 2, dog.y, MINT, 10);
+      if (currentSkin.id === 'thanos-raccoon') {
+        playCue('raccoonReply');
+        addCallout(dog.x + dog.w / 2, dog.y - 34, '灭霸你个扎啤！', MINT, 1.35);
+      } else {
+        playCue('dog');
+        addCallout(dog.x + dog.w / 2, dog.y - 34, '别踩我头！', MINT, 1.15);
+      }
+      state.rideVoiceCd = 2.2;
+    }
+    state.wasRidingDog = state.ridingDog;
+  } else {
+    state.ridingDog = false;
+    state.wasRidingDog = false;
+    if (!naiwa.hanging) movePlayer(naiwa, 0, solids, dt);
+  }
   tryGrabVine();
   if (naiwa.hanging) {
     naiwa.x = state.vine.x - naiwa.w / 2;
@@ -1218,6 +1612,7 @@ function update(dt) {
   if (level.pads) {
     for (const player of players) {
       for (const pad of level.pads) {
+        if (pad.requiresTask2 && !state.spaceTask2) continue;
         if (player.vy >= -50 && overlap(player, pad)) {
           player.vy = pad.vy;
           player.grounded = false;
@@ -1232,18 +1627,21 @@ function update(dt) {
       }
     }
   }
-  if (level.portals && state.latched) {
+  if (level.portals && (level.space ? state.spaceTask2 : state.latched)) {
     const [pA, pB] = level.portals;
     for (const player of players) {
       if (player.portalCd > 0) continue;
-      if (overlap(player, pA) || overlap(player, pB)) {
-        const dest = overlap(player, pA) ? pB : pA;
-        const src = dest === pB ? pA : pB;
+      const hitA = overlap(player, pA);
+      const hitB = !pA.oneWay && overlap(player, pB);
+      if (hitA || hitB) {
+        const dest = hitA ? pB : pA;
+        const src = hitA ? pA : pB;
         burst(src.x + src.w / 2, src.y + src.h / 2, src.color, 16);
         player.x = dest.x + (dest.w - player.w) / 2;
         player.y = dest.y + dest.h - player.h;
         player.vx = 0;
-        player.vy = -140;
+        player.vy = -120;
+        player.grounded = false;
         player.portalCd = 0.85;
         burst(dest.x + dest.w / 2, dest.y + dest.h / 2, dest.color, 18);
         addCallout(dest.x + dest.w / 2, dest.y - 14, '量子跃迁!', dest.color, 0.9);
@@ -1267,6 +1665,7 @@ function update(dt) {
   const gear = towerGearHazard();
   const activeLasers = level.lasers ? level.lasers.filter(l => laserStage(l) === 'active') : [];
   const drones = cyberDrones();
+  const activeMeteors = level.meteors ? level.meteors.map(meteorState).filter(m => m.active) : [];
   for (const [index, player] of players.entries()) {
     const unsafe = level.pools.find(pool => pool.owner !== index && isOn(player, pool));
     const burned = level.vent && ventStage() === 'active' && overlap(player, level.vent);
@@ -1275,22 +1674,26 @@ function update(dt) {
     const crushed = gear && overlap(player, gear);
     const zapped = activeLasers.some(l => overlap(player, l));
     const sliced = drones.some(d => overlap(player, d));
-    if (unsafe || burned || struck || pricked || crushed || zapped || sliced) {
+    const swallowed = level.blackHoles && level.blackHoles.some(bh => overlap(player, bh));
+    const meteorHit = activeMeteors.some(m => overlap(player, m));
+    if (unsafe || burned || struck || pricked || crushed || zapped || sliced || swallowed || meteorHit) {
       state.mode = 'failed';
       stopCues();
       state.death = player.label;
-      state.deathSource = zapped ? '被霓虹激光切断'
-        : sliced ? '撞上了巡逻无人机'
+      state.deathSource = swallowed ? '被黑洞吞噬'
+        : meteorHit ? '被高速陨石击中'
+        : zapped ? (level.space ? '被星核激光切断' : '被霓虹激光切断')
+        : sliced ? (level.space ? '撞上了轨道卫星' : '撞上了巡逻无人机')
         : crushed ? '撞上了铜齿轮'
         : pricked ? '撞上了荆棘'
-        : struck ? (level.cyber ? '被电磁脉冲刺击中' : level.towerGear ? '被落晶砸中' : '被落冰砸中')
+        : struck ? (level.space ? '被坠落陨石砸中' : level.cyber ? '被电磁脉冲刺击中' : level.towerGear ? '被落晶砸中' : '被落冰砸中')
         : burned ? '被岩浆喷口烫到'
         : `掉进了${unsafe.owner === undefined ? unsafe.label : '异色池'}`;
       state.deathClock = .95;
       state.flash = 0.28;
       addShake(6.5, 0.26);
       vibrate([28, 36, 44]);
-      const deathColor = unsafe?.color ?? (zapped || sliced ? NEON : crushed ? BRASS : pricked ? LEAF : struck ? (level.cyber ? NEON : level.towerGear ? BRASS : FROST) : LAVA);
+      const deathColor = unsafe?.color ?? (swallowed ? VIOLET : meteorHit ? '#ff8c3a' : zapped || sliced ? NEON : crushed ? BRASS : pricked ? LEAF : struck ? (level.space ? '#ff8c3a' : level.cyber ? NEON : level.towerGear ? BRASS : FROST) : LAVA);
       burst(player.x + player.w / 2, player.y + player.h - 3, deathColor, 26);
       addCallout(player.x + player.w / 2, player.y - 22, `${state.deathSource}!`, '#ffae94', 0.95);
       playSfx('fail');
@@ -1313,8 +1716,14 @@ function update(dt) {
   if (state.replyIn > 0) {
     state.replyIn = Math.max(0, state.replyIn - dt);
     if (state.replyIn === 0) {
-      dog.react = .85;
-      playCue('dog');
+      if (currentSkin.p1.skillType === 'snap') {
+        dog.react = 0.95;
+        playCue('raccoonReply');
+        addCallout(dog.x + dog.w / 2, dog.y - 28, '灭霸你个扎啤！', MINT, 1.25);
+      } else {
+        dog.react = .85;
+        playCue('dog');
+      }
     }
   }
   dog.react = Math.max(0, dog.react - dt);
@@ -1349,6 +1758,10 @@ function line(context, points, stroke, width = 1) {
 
 function createBackdrop() {
   const bg = background.getContext('2d');
+  if (level.space) {
+    createSpaceBackdrop(bg);
+    return;
+  }
   if (level.cyber) {
     createCyberBackdrop(bg);
     return;
@@ -1622,6 +2035,426 @@ function createForestBackdrop(bg) {
   }
 }
 
+function createSpaceBackdrop(bg) {
+  const sky = bg.createLinearGradient(0, 0, WIDTH, HEIGHT);
+  sky.addColorStop(0, '#050312');
+  sky.addColorStop(0.45, '#12082e');
+  sky.addColorStop(0.8, '#0b1838');
+  sky.addColorStop(1, '#040614');
+  bg.fillStyle = sky;
+  bg.fillRect(0, 0, WIDTH, HEIGHT);
+
+  // Colorful nebula clouds
+  for (const [cx, cy, r, col] of [
+    [260, 185, 240, 'rgba(168, 85, 247, 0.24)'],
+    [760, 150, 260, 'rgba(56, 189, 248, 0.18)'],
+    [980, 390, 230, 'rgba(255, 46, 147, 0.16)'],
+    [520, 420, 210, 'rgba(255, 211, 110, 0.10)'],
+  ]) {
+    const g = bg.createRadialGradient(cx, cy, 10, cx, cy, r);
+    g.addColorStop(0, col);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    bg.fillStyle = g;
+    bg.fillRect(cx - r, cy - r, r * 2, r * 2);
+  }
+
+  // Ringed gas giant planet in upper-left sky
+  bg.save();
+  const px = 210, py = 155, pr = 64;
+  const planet = bg.createRadialGradient(px - 22, py - 24, 6, px, py, pr);
+  planet.addColorStop(0, '#fcd38d');
+  planet.addColorStop(0.45, '#c084fc');
+  planet.addColorStop(0.85, '#3b1d70');
+  planet.addColorStop(1, '#12082e');
+  bg.beginPath();
+  bg.arc(px, py, pr, 0, Math.PI * 2);
+  bg.fillStyle = planet;
+  bg.fill();
+  bg.translate(px, py);
+  bg.rotate(-0.28);
+  bg.strokeStyle = 'rgba(255, 218, 138, 0.55)';
+  bg.lineWidth = 7;
+  bg.beginPath();
+  bg.ellipse(0, 0, pr * 1.85, pr * 0.34, 0, 0.1, Math.PI - 0.1);
+  bg.stroke();
+  bg.strokeStyle = 'rgba(192, 132, 252, 0.45)';
+  bg.lineWidth = 3.5;
+  bg.beginPath();
+  bg.ellipse(0, 0, pr * 2.15, pr * 0.42, 0, 0.15, Math.PI - 0.15);
+  bg.stroke();
+  bg.restore();
+
+  // Distant glowing moon
+  const moon = bg.createRadialGradient(970, 125, 3, 976, 132, 26);
+  moon.addColorStop(0, '#e0f2fe');
+  moon.addColorStop(0.7, '#38bdf8');
+  moon.addColorStop(1, '#0b1838');
+  bg.beginPath();
+  bg.arc(976, 132, 26, 0, Math.PI * 2);
+  bg.fillStyle = moon;
+  bg.fill();
+
+  // Static starfield dots
+  for (let i = 0; i < 95; i++) {
+    const sx = (i * 197.3 + 41) % WIDTH;
+    const sy = (i * 89.7 + 19) % HEIGHT;
+    const sr = i % 7 === 0 ? 2.1 : i % 3 === 0 ? 1.4 : 0.9;
+    bg.fillStyle = ['#ffffffcc', '#fde68acc', '#a5f3fccc', '#e9d5ffbb'][i % 4];
+    bg.fillRect(sx, sy, sr, sr);
+  }
+  for (const wall of walls) {
+    const face = wall.x === 0 ? wall.w : wall.x;
+    bg.fillStyle = '#09061ccc';
+    bg.fillRect(wall.x, 0, wall.w, HEIGHT);
+    line(bg, [[face, 0], [face, HEIGHT]], '#a855f799', 2);
+  }
+}
+
+function renderSpaceCosmos() {
+  for (let i = 0; i < 2; i++) {
+    const t = (ambient * 0.28 + i * 0.5) % 1;
+    if (t < 0.22) {
+      const p = t / 0.22;
+      const sx = 180 + i * 480 + p * 340;
+      const sy = 50 + i * 45 + p * 120;
+      ctx.save();
+      ctx.globalAlpha = Math.sin(p * Math.PI) * 0.85;
+      line(ctx, [[sx - 44, sy - 15], [sx, sy]], '#fff8d6', 2.2);
+      ctx.restore();
+    }
+  }
+  if (level.gravityZones) {
+    for (const z of level.gravityZones) {
+      ctx.save();
+      const grad = ctx.createLinearGradient(z.x, z.y, z.x, z.y + z.h);
+      grad.addColorStop(0, 'rgba(192, 132, 252, 0.08)');
+      grad.addColorStop(0.5, 'rgba(56, 189, 248, 0.16)');
+      grad.addColorStop(1, 'rgba(168, 85, 247, 0.20)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(z.x, z.y, z.w, z.h);
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.52)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(z.x, z.y, z.w, z.h);
+      ctx.setLineDash([]);
+      for (let i = 0; i < 8; i++) {
+        const px = z.x + 18 + ((i * 39 + ambient * 10) % (z.w - 36));
+        const py = z.y + z.h - ((ambient * (28 + (i % 3) * 14) + i * 31) % z.h);
+        ctx.fillStyle = i % 2 ? 'rgba(216, 180, 254, 0.72)' : 'rgba(125, 211, 252, 0.72)';
+        ctx.beginPath();
+        ctx.arc(px, py, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      drawText('失重星云 ↑', z.x + 56, z.y + z.h - 14, '#e9d5ff', 11, 800);
+      ctx.restore();
+    }
+  }
+  if (level.blackHoles) {
+    for (const bh of level.blackHoles) {
+      const cx = bh.x + bh.w / 2;
+      const cy = bh.y + 18;
+      ctx.save();
+      const glow = ctx.createRadialGradient(cx, cy, 8, cx, cy, bh.w * 0.65);
+      glow.addColorStop(0, '#000000');
+      glow.addColorStop(0.38, 'rgba(168, 85, 247, 0.65)');
+      glow.addColorStop(0.68, 'rgba(255, 140, 58, 0.45)');
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(bh.x - 16, bh.y - 36, bh.w + 32, 92);
+      ctx.strokeStyle = '#ff9a3c';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, bh.w * 0.48, 12, Math.sin(ambient * 2) * 0.08, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#c084fc';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, bh.w * 0.36, 9, -ambient * 0.7, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#020108';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, bh.w * 0.28, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      for (let i = 0; i < 4; i++) {
+        const a = ambient * 3.5 + i * Math.PI / 2;
+        const r = 34 - ((ambient * 28 + i * 8) % 24);
+        ctx.fillStyle = i % 2 ? '#ffd36e' : '#c084fc';
+        ctx.fillRect(cx + Math.cos(a) * r, cy + Math.sin(a) * (r * 0.45), 2.5, 2.5);
+      }
+      drawText(bh.label, cx, bh.y + 42, '#f5d0fe', 11, 800);
+      ctx.restore();
+    }
+  }
+}
+
+function renderSpaceMachinery() {
+  const { bridge, beamHatch, beamSwitch, tractorBeam, spaceCore, portals, lasers, meteors, fallingIce, barriers } = level;
+  if (tractorBeam && state.beamOpen) {
+    const bx = tractorBeam.x;
+    const bw = tractorBeam.w;
+    const topY = 188;
+    const botY = 340;
+    const cx = bx + bw / 2;
+    ctx.save();
+    const grad = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+    grad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+    grad.addColorStop(0.22, 'rgba(56, 189, 248, 0.24)');
+    grad.addColorStop(0.5, 'rgba(224, 242, 254, 0.42)');
+    grad.addColorStop(0.78, 'rgba(192, 132, 252, 0.26)');
+    grad.addColorStop(1, 'rgba(192, 132, 252, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(bx - 4, topY, bw + 8, botY - topY);
+
+    const vFade = ctx.createLinearGradient(0, botY, 0, topY);
+    vFade.addColorStop(0, 'rgba(253, 230, 138, 0.45)');
+    vFade.addColorStop(0.5, 'rgba(56, 189, 248, 0.16)');
+    vFade.addColorStop(1, 'rgba(192, 132, 252, 0)');
+    ctx.fillStyle = vFade;
+    ctx.fillRect(bx + 8, topY, bw - 16, botY - topY);
+
+    // Animated upward chevrons
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) {
+      const p = ((state.motion * 0.95 + i * 0.25) % 1);
+      const y = botY - 12 - p * (botY - topY - 18);
+      const alpha = Math.sin(p * Math.PI);
+      ctx.globalAlpha = alpha * 0.85;
+      ctx.beginPath();
+      ctx.moveTo(cx - 14, y + 7);
+      ctx.lineTo(cx, y - 3);
+      ctx.lineTo(cx + 14, y + 7);
+      ctx.stroke();
+    }
+    // Drifting starlight motes
+    for (let i = 0; i < 6; i++) {
+      const p = ((state.motion * 0.65 + i * 0.173) % 1);
+      const mx = bx + 14 + ((i * 19) % (bw - 28)) + Math.sin(state.motion * 3 + i) * 4;
+      const my = botY - p * (botY - topY);
+      ctx.globalAlpha = Math.sin(p * Math.PI) * 0.9;
+      ctx.fillStyle = i % 2 ? '#fde68a' : '#bae6fd';
+      ctx.beginPath();
+      ctx.arc(mx, my, i % 3 ? 1.8 : 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    drawText('牵引光束 ↑', cx, topY - 10, '#bae6fd', 10, 800);
+    ctx.restore();
+  }
+  if (beamHatch) {
+    ctx.save();
+    if (!state.beamOpen) {
+      ctx.fillStyle = '#251a54';
+      ctx.fillRect(beamHatch.x, beamHatch.y, beamHatch.w, beamHatch.h);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.fillRect(beamHatch.x + 2, beamHatch.y + 4, beamHatch.w - 4, beamHatch.h - 8);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(beamHatch.x + 1, beamHatch.y + 1, beamHatch.w - 2, beamHatch.h - 2);
+      ctx.setLineDash([]);
+      drawText('封闭缺口', beamHatch.x + beamHatch.w / 2, beamHatch.y - 10, '#7dd3fc', 10, 800);
+    } else {
+      ctx.fillStyle = '#38bdf8';
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 10;
+      ctx.fillRect(beamHatch.x - 3, beamHatch.y, 6, beamHatch.h);
+      ctx.fillRect(beamHatch.x + beamHatch.w - 3, beamHatch.y, 6, beamHatch.h);
+    }
+    ctx.restore();
+  }
+  if (beamSwitch) {
+    const cx = beamSwitch.x + beamSwitch.w / 2;
+    const on = state.beamOpen;
+    ctx.save();
+    ctx.fillStyle = '#1b143b';
+    ctx.fillRect(beamSwitch.x, beamSwitch.y + 28, beamSwitch.w, 14);
+    ctx.fillStyle = on ? '#38bdf8' : GOLD;
+    ctx.fillRect(cx - 2, beamSwitch.y + 10, 4, 20);
+    ctx.shadowColor = on ? '#38bdf8' : GOLD;
+    ctx.shadowBlur = on ? 16 : 8;
+    ctx.beginPath();
+    ctx.arc(on ? cx + 6 : cx - 6, beamSwitch.y + 10, 6.5, 0, Math.PI * 2);
+    ctx.fillStyle = on ? '#bae6fd' : '#fde68a';
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+    drawText(on ? '光束已开' : `${naiwa.label}开光束`, cx, beamSwitch.y - 16, on ? '#7dd3fc' : '#fde68a', 10, 800);
+  }
+  if (bridge) {
+    ctx.save();
+    if (state.latched) {
+      ctx.fillStyle = '#251a54';
+      ctx.fillRect(bridge.x, bridge.y, bridge.w, bridge.h);
+      ctx.fillStyle = GOLD;
+      ctx.shadowColor = GOLD;
+      ctx.shadowBlur = 10;
+      ctx.fillRect(bridge.x, bridge.y, bridge.w, 3);
+      drawText('星桥已通', bridge.x + bridge.w / 2, bridge.y - 10, '#fde68a', 10, 800);
+    } else {
+      ctx.setLineDash([7, 6]);
+      ctx.strokeStyle = 'rgba(255, 211, 110, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(bridge.x + 1, bridge.y + 1, bridge.w - 2, bridge.h - 2);
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+  if (spaceCore) {
+    const cx = spaceCore.x + spaceCore.w / 2;
+    const cy = spaceCore.y + 16;
+    const on = state.spaceTask2;
+    ctx.fillStyle = '#1b143b';
+    ctx.fillRect(spaceCore.x, spaceCore.y + 26, spaceCore.w, 16);
+    ctx.save();
+    ctx.shadowColor = on ? LIME : '#ff4d6d';
+    ctx.shadowBlur = on ? 16 : 8;
+    polygon(ctx, [[cx, cy - 12], [cx + 10, cy], [cx, cy + 12], [cx - 10, cy]], on ? LIME : '#ff4d6d', '#ffffff');
+    ctx.restore();
+    drawText(on ? '星核已激活' : `${dog.label}激活星核`, cx, spaceCore.y - 12, on ? LIME : '#fda4af', 10, 800);
+  }
+  if (portals) {
+    const ready = state.spaceTask2;
+    for (const [i, pt] of portals.entries()) {
+      const cx = pt.x + pt.w / 2;
+      const cy = pt.y + pt.h / 2;
+      ctx.save();
+      if (ready) {
+        const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 32);
+        glow.addColorStop(0, `${pt.color}cc`);
+        glow.addColorStop(0.55, `${pt.color}44`);
+        glow.addColorStop(1, `${pt.color}00`);
+        ctx.fillStyle = glow;
+        ctx.fillRect(cx - 32, cy - 32, 64, 64);
+        ctx.strokeStyle = pt.color;
+        ctx.lineWidth = 3;
+        ctx.shadowColor = pt.color;
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, pt.w * 0.46, pt.h * 0.46, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffffcc';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, pt.w * 0.28, pt.h * 0.30, ambient * 2.5 * (i === 0 ? 1 : -1), 0, Math.PI * 1.4);
+        ctx.stroke();
+        drawText(i === 0 ? '量子跃迁 ↑' : '跃迁出口', cx, pt.y - 10, pt.color, 10, 800);
+      } else {
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, pt.w * 0.44, pt.h * 0.44, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        drawText(i === 0 ? '跃迁待激活' : '跃迁出口', cx, pt.y - 10, '#9ca3af', 9, 700);
+      }
+      ctx.restore();
+    }
+  }
+  if (lasers) {
+    for (const l of lasers) {
+      const st = laserStage(l);
+      const mid = l.x + l.w / 2;
+      ctx.fillStyle = '#312159';
+      ctx.fillRect(l.x - 2, l.y - 4, l.w + 4, 4);
+      ctx.fillRect(l.x - 2, l.y + l.h, l.w + 4, 4);
+      if (st === 'warning') {
+        const pulse = 0.4 + 0.5 * Math.sin(state.motion * 32);
+        ctx.fillStyle = `rgba(255, 230, 0, ${pulse})`;
+        ctx.fillRect(mid - 1.5, l.y, 3, l.h);
+      } else if (st === 'active') {
+        ctx.save();
+        ctx.shadowColor = NEON;
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = NEON;
+        ctx.fillRect(mid - 3.5, l.y, 7, l.h);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(mid - 1, l.y, 2, l.h);
+        ctx.restore();
+      }
+    }
+  }
+  if (meteors) {
+    for (const m of meteors) {
+      const st = meteorState(m);
+      if (st.warning) {
+        const pulse = 0.45 + 0.45 * Math.sin(state.motion * 28);
+        ctx.save();
+        ctx.strokeStyle = m.kind === 'duck' ? `rgba(255, 197, 101, ${pulse})` : `rgba(255, 77, 109, ${pulse})`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 6]);
+        line(ctx, [[m.x0, m.y + m.h / 2], [m.x1, m.y + m.h / 2]], ctx.strokeStyle, 2);
+        ctx.setLineDash([]);
+        const hint = m.kind === 'duck' ? '↓蹲' : '↑跳';
+        const hintY = m.y < 240 ? m.y + m.h + 10 : m.y - 8;
+        drawText(hint, m.x0 - 18, hintY, m.kind === 'duck' ? GOLD : '#ff8fa3', 10, 800);
+        ctx.restore();
+      } else if (st.active) {
+        const cx = st.x + st.w / 2;
+        const cy = st.y + st.h / 2;
+        ctx.save();
+        const tail = ctx.createLinearGradient(st.x + st.w, cy, st.x + st.w + 46, cy);
+        tail.addColorStop(0, 'rgba(255, 140, 58, 0.92)');
+        tail.addColorStop(0.5, 'rgba(255, 46, 147, 0.55)');
+        tail.addColorStop(1, 'rgba(255, 46, 147, 0)');
+        ctx.fillStyle = tail;
+        polygon(ctx, [[st.x + st.w * 0.6, st.y], [st.x + st.w + 46, cy], [st.x + st.w * 0.6, st.y + st.h]], tail);
+        ctx.translate(cx, cy);
+        ctx.rotate(-ambient * 11);
+        polygon(ctx, [[-12, -4], [-5, -7], [6, -6], [12, -1], [10, 6], [-2, 7], [-11, 4]], '#6b4238', '#ffad66');
+        ctx.restore();
+      }
+    }
+  }
+  for (const d of cyberDrones()) {
+    const cx = d.x + d.w / 2;
+    const cy = d.y + d.h / 2;
+    const r = d.w / 2;
+    const rot = state.motion * 11;
+    const blades = Array.from({ length: 8 }, (_, i) => {
+      const a = rot + i * Math.PI / 4;
+      const len = r * (i % 2 ? 0.62 : 1.28);
+      return [cx + Math.cos(a) * len, cy + Math.sin(a) * len];
+    });
+    ctx.save();
+    ctx.shadowColor = '#38bdf8';
+    ctx.shadowBlur = 14;
+    polygon(ctx, blades, '#1e3a8a', '#bae6fd');
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.42, 0, Math.PI * 2);
+    ctx.fillStyle = '#ff6b6b';
+    ctx.fill();
+    ctx.restore();
+  }
+  for (const trap of fallingIce || []) {
+    const spike = fallingIceAt(trap);
+    const mid = spike.x + spike.w / 2;
+    const floorY = 224;
+    if (spike.warning) {
+      ctx.fillStyle = 'rgba(255, 140, 58, 0.22)';
+      ctx.fillRect(spike.x - 2, trap.y, spike.w + 4, floorY - trap.y);
+      drawText('!', mid, trap.y - 10, '#ffd36e', 14, 900);
+    }
+    if (spike.active || spike.warning) {
+      ctx.save();
+      ctx.shadowColor = '#ff8c3a';
+      ctx.shadowBlur = spike.active ? 14 : 4;
+      polygon(ctx, [[spike.x, spike.y], [spike.x + spike.w, spike.y], [mid, spike.y + spike.h]], '#fb923c', '#fff7ed');
+      ctx.restore();
+    }
+  }
+  if (barriers) {
+    for (const b of barriers) renderGate(b, state.exitLift, exitsOpen());
+  }
+  if (!state.latched) {
+    drawText('禁技能·踩队友头↑', 155, 402, '#e9d5ff', 11, 800);
+    drawText('↓/S 下蹲躲高陨石', 515, 428, GOLD, 10, 700);
+  }
+}
+
 function createLavaBackdrop(bg) {
   const air = bg.createLinearGradient(0, 0, 0, HEIGHT);
   air.addColorStop(0, '#1f1724');
@@ -1697,15 +2530,13 @@ function drawKeyBadge(key, label, x, y, color, dimmed = false) {
   ctx.fillStyle = '#0e191bd9';
   ctx.strokeStyle = `${color}80`;
   ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.roundRect(rx, ry, totalW, h, 6);
+  drawRoundRectPath(ctx, rx, ry, totalW, h, 6);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = `${color}28`;
   ctx.strokeStyle = color;
-  ctx.beginPath();
-  ctx.roundRect(rx + pad, ry + 3, keyW, h - 6, 4);
+  drawRoundRectPath(ctx, rx + pad, ry + 3, keyW, h - 6, 4);
   ctx.fill();
   ctx.stroke();
 
@@ -2037,14 +2868,17 @@ function renderGate(gate, lift, active) {
 
 function renderMechanism() {
   const { gate, plate, lever, wire } = level;
-  const active = gateOpen();
-  const plateColor = players[level.plateOwner ?? 1].color;
-  const wiring = [[plate.x + plate.w / 2, plate.y - 3], ...wire];
-  drawAnimatedWire(wiring, active, plateColor, 2);
-  renderPlate(plate, state.plate, plateColor);
-  if (level.vine) drawText('放藤', plate.x + plate.w / 2, plate.y + 21, MINT, 11);
-  if (level.towerGear) drawText('奶娃开门', plate.x + plate.w / 2, plate.y + 21, GOLD, 11);
-  renderGate(gate, state.gateLift, active);
+  if (plate && gate && wire) {
+    const active = gateOpen();
+    const plateColor = players[level.plateOwner ?? 1].color;
+    const wiring = [[plate.x + plate.w / 2, plate.y - 3], ...wire];
+    drawAnimatedWire(wiring, active, plateColor, 2);
+    renderPlate(plate, state.plate, plateColor);
+    if (level.vine) drawText('放藤', plate.x + plate.w / 2, plate.y + 21, MINT, 11);
+    if (level.towerGear) drawText(`${naiwa.label}开门`, plate.x + plate.w / 2, plate.y + 21, GOLD, 11);
+    renderGate(gate, state.gateLift, active);
+  }
+  if (!lever) return;
   ctx.fillStyle = '#2e443d';
   const base = lever.y + lever.h - 8;
   ctx.fillRect(lever.x - 3, base, lever.w + 6, 8);
@@ -2055,8 +2889,9 @@ function renderMechanism() {
   ctx.arc(...tip, 5.5, 0, Math.PI * 2);
   ctx.fillStyle = state.latched ? MINT : '#fcad66';
   ctx.fill();
-  const label = level.cyber ? (state.latched ? '传送已开' : '激活跃迁')
-    : level.towerGear ? (state.latched ? '已铺桥' : '小狗拉杆')
+  const label = level.space ? (state.latched ? '星桥已开' : `${naiwa.label}拉杆`)
+    : level.cyber ? (state.latched ? '传送已开' : '激活跃迁')
+    : level.towerGear ? (state.latched ? '已铺桥' : `${dog.label}拉杆`)
     : level.vine ? (state.latched ? '已铺桥' : '根桥')
     : level.lift ? (state.latched ? '已接通' : state.liftReady ? '绞盘' : '未通电')
     : level.bridge ? (state.latched ? '已放桥' : '铁桥')
@@ -2086,12 +2921,12 @@ function renderTunnel() {
   }
   const { x, y, w, h } = level.tunnel[0];
   for (let i = x + 12; i < x + w - 5; i += 12) {
-    line(ctx, [[i, y + h - 1], [i + 4, y + h - 6]], cyber ? CYAN : '#87cfb6', 2);
+    line(ctx, [[i, y + h - 1], [i + 4, y + h - 6]], (cyber || level.space) ? CYAN : '#87cfb6', 2);
   }
-  const { crawl, thrust, arrow } = level.signs;
-  drawKeyBadge('↓', '钻洞', crawl[0], crawl[1], MINT, state.usedCrawl);
-  if (!tower) {
-    drawKeyBadge('F', '推进', thrust[0], thrust[1], GOLD, state.usedBoost);
+  const { crawl, thrust, arrow } = level.signs || {};
+  if (crawl) drawKeyBadge('↓', '钻洞', crawl[0], crawl[1], MINT, state.usedCrawl);
+  if (!tower && !level.noBoost && thrust && arrow) {
+    drawKeyBadge('F', currentSkin.p1.skillLabel, thrust[0], thrust[1], GOLD, state.usedBoost);
     const [, [ax, ay]] = arrow;
     line(ctx, [...arrow, [ax, ay + 15]], cyber ? `${CYAN}aa` : '#ffc56588', 2);
     line(ctx, [[ax, ay], [ax - 13, ay + 7]], cyber ? `${CYAN}aa` : '#ffc56588', 2);
@@ -2168,7 +3003,7 @@ function renderCyberMachinery() {
 
   // Paired Quantum Portals
   if (portals) {
-    for (const pt of portals) {
+    for (const [i, pt] of portals.entries()) {
       const cx = pt.x + pt.w / 2;
       const cy = pt.y + pt.h / 2;
       ctx.save();
@@ -2188,7 +3023,7 @@ function renderCyberMachinery() {
         ctx.beginPath();
         ctx.ellipse(cx, cy, r * 0.65, r * 1.35, ambient * 3, 0, Math.PI * 2);
         ctx.stroke();
-        drawText('传送', cx, pt.y - 12, pt.color, 10, 800);
+        drawText(i === 0 ? '传送 ↑' : '传送出口', cx, pt.y - 12, pt.color, 10, 800);
       } else {
         ctx.strokeStyle = `${pt.color}55`;
         ctx.setLineDash([4, 4]);
@@ -2585,13 +3420,13 @@ function renderPlayer(player, index) {
   const center = player.x + player.w / 2;
   const feet = player.y + player.h;
   const moving = player.grounded && Math.abs(player.vx) > 16;
-  const ducking = player === dog && player.h === DOG_DUCK_HEIGHT;
-  const laughing = player === naiwa && player.laugh > 0 && laughImage.complete && laughImage.naturalWidth > 0;
+  const ducking = (player === dog && player.h === DOG_DUCK_HEIGHT) || (player === naiwa && player.h === NAIWA_DUCK_HEIGHT);
+  const laughing = Boolean(currentSkin.p1.laughSprite) && player === naiwa && player.laugh > 0 && laughImage.complete && laughImage.naturalWidth > 0;
   const reacting = player === dog && dog.react > 0;
   const isActiveSingle = controlMode === 'single' && activePlayer === index;
   const isParkedSingle = controlMode === 'single' && activePlayer !== index && state.mode === 'playing';
   const bob = moving && !ducking ? -Math.abs(Math.sin(player.stride)) * 3.2 : 0;
-  const drawH = ducking ? 21 : player.drawH;
+  const drawH = ducking ? (player === dog ? 21 : Math.round(player.drawH * 0.56)) : player.drawH;
   if (state.mode === 'failed' && state.death === player.label && state.deathClock < .72) return;
 
   ctx.save();
@@ -2628,7 +3463,46 @@ function renderPlayer(player, index) {
     ctx.scale(player.face * player.scaleX, player.scaleY);
     ctx.rotate(moving && !ducking ? .065 : 0);
     const squash = reacting && !ducking ? Math.sin(dog.react * 48) * 2.5 : 0;
-    if (player === dog) {
+    if (!currentSkin.p1.laughSprite && player === naiwa && player.laugh > 0) {
+      const charge = 1 - player.laugh / LAUGH_TIME;
+      const pulse = 1 + Math.sin(ambient * 26) * 0.055;
+      ctx.scale(pulse, pulse);
+      const hx = 12;
+      const hy = -drawH * 0.65;
+      const gemColors = ['#ffd36e', '#c084fc', '#00f5ff', '#ff3b7f', '#22ff99', '#ff8c3a'];
+      ctx.save();
+      ctx.strokeStyle = '#c084fc';
+      ctx.lineWidth = 2.4;
+      ctx.shadowColor = '#a855f7';
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.arc(0, -drawH * 0.48, drawH * 0.56, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 6; i++) {
+        const ang = ambient * 9 + (Math.PI * 2 * i) / 6;
+        const rad = 28 * (1 - charge * 0.72);
+        const ox = hx + Math.cos(ang) * rad;
+        const oy = hy + Math.sin(ang) * rad;
+        ctx.fillStyle = gemColors[i];
+        ctx.shadowColor = gemColors[i];
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(ox, oy, 2.8 + charge * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (charge > 0.55) {
+        const flashR = (charge - 0.55) / 0.45 * 8;
+        ctx.fillStyle = '#fff7d6';
+        ctx.shadowColor = '#ffd36e';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(hx, hy, flashR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      ctx.shadowColor = '#ffd386';
+      ctx.shadowBlur = 12;
+    } else if (player === dog) {
       ctx.shadowColor = MINT;
       ctx.shadowBlur = 10;
     }
@@ -2653,9 +3527,9 @@ function renderPlayer(player, index) {
   const top = feet + bob - drawH - (ducking ? 6 : 8);
   if (!(player === naiwa && naiwa.hanging)) {
     if (isParkedSingle) {
-      const holdingPlate = (level.plateOwner ?? 1) === index && isOn(player, level.plate)
-        || (level.exitPlates ? isOn(player, level.exitPlates[index]) : false);
-      const tag = holdingPlate ? '压板中' : '待命';
+      const holdingPlate = Boolean(level.plate && (level.plateOwner ?? 1) === index && isOn(player, level.plate))
+        || Boolean(level.exitPlates ? isOn(player, level.exitPlates[index]) : false);
+      const tag = (state.ridingDog && player === dog) ? '托举中' : holdingPlate ? '压板中' : '待命';
       const tagColor = holdingPlate ? player.color : '#a4b4af';
       ctx.save();
       ctx.font = '700 10px "Microsoft YaHei UI", "PingFang SC", sans-serif';
@@ -2663,8 +3537,7 @@ function renderPlayer(player, index) {
       ctx.fillStyle = '#0e191bd9';
       ctx.strokeStyle = `${tagColor}99`;
       ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.roundRect(center - tw / 2, top - 16, tw, 15, 5);
+      drawRoundRectPath(ctx, center - tw / 2, top - 16, tw, 15, 5);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = tagColor;
@@ -2675,7 +3548,7 @@ function renderPlayer(player, index) {
     } else {
       const chevronSize = isActiveSingle ? 5.5 : 4;
       polygon(ctx, [[center - chevronSize, top - chevronSize], [center + chevronSize, top - chevronSize], [center, top + 2]], player.color);
-      if (player === naiwa && !naiwa.spentBoost && !naiwa.hanging && naiwa.laugh <= 0) {
+      if (player === naiwa && !level.noBoost && !naiwa.spentBoost && !naiwa.hanging && naiwa.laugh <= 0) {
         ctx.fillStyle = '#fff3be';
         ctx.beginPath();
         ctx.arc(center + 9, top - 2, 2.5, 0, Math.PI * 2);
@@ -2693,21 +3566,23 @@ function renderPlayer(player, index) {
 
 function render() {
   ctx.save();
-  // Camera zoom/follow transform + screen shake
-  const sx = state.shake > 0 ? (Math.random() * 2 - 1) * state.shakeMag * Math.min(1, state.shake / 0.16) : 0;
-  const sy = state.shake > 0 ? (Math.random() * 2 - 1) * state.shakeMag * Math.min(1, state.shake / 0.16) : 0;
-  const effZoom = camera.zoom * (state.shake > 0 ? 1.014 : 1);
-  ctx.translate(canvas.width / 2 + sx, canvas.height / 2 + sy);
-  ctx.scale(effZoom, effZoom);
-  ctx.translate(-camera.x, -camera.y);
+  try {
+    // Camera zoom/follow transform + screen shake
+    const sx = state.shake > 0 ? (Math.random() * 2 - 1) * state.shakeMag * Math.min(1, state.shake / 0.16) : 0;
+    const sy = state.shake > 0 ? (Math.random() * 2 - 1) * state.shakeMag * Math.min(1, state.shake / 0.16) : 0;
+    const effZoom = camera.zoom * (state.shake > 0 ? 1.014 : 1);
+    ctx.translate(canvas.width / 2 + sx, canvas.height / 2 + sy);
+    ctx.scale(effZoom, effZoom);
+    ctx.translate(-camera.x, -camera.y);
 
   ctx.drawImage(background, 0, 0);
+  if (level.space) renderSpaceCosmos();
   if (level.cyber) renderCyberTraffic();
   for (let i = 0; i < 39; i++) {
     const x = 55 + ((i * 139.19 + ambient * (3 + i % 4)) % 1090);
     const y = level.lift ? 45 + (i * 73 + ambient * (8 + i % 17)) % 463 : level.ferry ? 120 + ((i * 79 + 360 - (ambient * (15 + i % 8)) % 360) % 360) : 113 + ((i * 67.41 + 7 * Math.sin(ambient + i)) % 353);
     const size = i % 4 === 0 ? 2.2 : 1.3;
-    ctx.fillStyle = level.cyber ? ([`${CYAN}cc`, `${NEON}bb`, `${CYBER_YEL}aa`, `${LIME}aa`][i % 4]) : level.towerGear ? (i % 4 === 0 ? '#f0c47888' : '#a49bc948') : level.vine ? (i % 4 === 0 ? '#fbdd8ba1' : '#c4d87a55') : level.lift ? (i % 4 === 0 ? '#e2f8ff93' : '#94d6ef5d') : level.ferry ? (i % 4 === 0 ? '#ffbe7baf' : '#ed783066') : (i % 4 === 0 ? '#e1d39c42' : '#abcdb231');
+    ctx.fillStyle = level.space ? (['#fde68acc', '#c084fccc', '#7dd3fccc', '#ffffffaa'][i % 4]) : level.cyber ? ([`${CYAN}cc`, `${NEON}bb`, `${CYBER_YEL}aa`, `${LIME}aa`][i % 4]) : level.towerGear ? (i % 4 === 0 ? '#f0c47888' : '#a49bc948') : level.vine ? (i % 4 === 0 ? '#fbdd8ba1' : '#c4d87a55') : level.lift ? (i % 4 === 0 ? '#e2f8ff93' : '#94d6ef5d') : level.ferry ? (i % 4 === 0 ? '#ffbe7baf' : '#ed783066') : (i % 4 === 0 ? '#e1d39c42' : '#abcdb231');
     ctx.fillRect(x, y, size, size);
   }
   for (const pool of level.pools) renderPool(pool);
@@ -2717,7 +3592,8 @@ function render() {
     else renderPlatform(platform);
   }
   renderTunnel();
-  if (level.cyber) renderCyberMachinery();
+  if (level.space) renderSpaceMachinery();
+  else if (level.cyber) renderCyberMachinery();
   else if (level.ferry) renderLavaMachinery();
   if (level.lift) renderIceMachinery();
   if (level.vine) renderForestMachinery();
@@ -2737,6 +3613,33 @@ function render() {
     ctx.restore();
   }
   players.forEach((p, idx) => renderPlayer(p, idx));
+  for (const wv of snapWaves) {
+    const ratio = Math.max(0, wv.life / wv.maxLife);
+    ctx.save();
+    ctx.globalAlpha = ratio * 0.92;
+    ctx.strokeStyle = '#a855f7';
+    ctx.lineWidth = 6 * ratio + 1.5;
+    ctx.shadowColor = '#c084fc';
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.arc(wv.x, wv.y, wv.r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#fff6c2';
+    ctx.lineWidth = 2.6 * ratio + 0.8;
+    ctx.shadowColor = '#ffd36e';
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.arc(wv.x, wv.y, wv.r * 0.82, 0, Math.PI * 2);
+    ctx.stroke();
+    if (ratio > 0.45) {
+      const starR = (1 - (ratio - 0.45) / 0.55) * 26 + 10;
+      ctx.strokeStyle = '#fff8dc';
+      ctx.lineWidth = 2.4;
+      line(ctx, [[wv.x - starR, wv.y], [wv.x + starR, wv.y]], '#fff8dc', 2.4);
+      line(ctx, [[wv.x, wv.y - starR], [wv.x, wv.y + starR]], '#fff8dc', 2.4);
+    }
+    ctx.restore();
+  }
   for (const particle of particles) {
     ctx.globalAlpha = Math.min(1, particle.life * 3);
     ctx.fillStyle = particle.color;
@@ -2744,6 +3647,13 @@ function render() {
       ctx.beginPath();
       ctx.arc(particle.x, particle.y, 3 + (1 - particle.life) * 7, 0, Math.PI * 2);
       ctx.fill();
+    } else if (particle.spark) {
+      const sr = 3.2 + Math.min(2.2, particle.life * 4);
+      ctx.save();
+      ctx.shadowColor = particle.color;
+      ctx.shadowBlur = 8;
+      polygon(ctx, [[particle.x, particle.y - sr], [particle.x + sr * 0.72, particle.y], [particle.x, particle.y + sr], [particle.x - sr * 0.72, particle.y]], particle.color);
+      ctx.restore();
     } else {
       ctx.fillRect(particle.x, particle.y, 3, 3);
     }
@@ -2762,7 +3672,9 @@ function render() {
     ctx.fillText(c.text, c.x, c.y);
     ctx.restore();
   }
-  ctx.restore();
+  } finally {
+    ctx.restore();
+  }
 
   if (state.flash > 0) {
     ctx.fillStyle = `rgba(255, 92, 68, ${Math.min(0.28, state.flash)})`;
@@ -2795,6 +3707,11 @@ window.addEventListener('keydown', event => {
     setCameraMode(cameraMode === 'follow' ? 'full' : 'follow');
     return;
   }
+  if (event.code === 'KeyK' && !event.repeat) {
+    unlockAudio();
+    cycleSkin();
+    return;
+  }
   if (state.mode === 'failed' && state.deathClock < 0.70 && !event.repeat && (movementKeys.has(event.code) || event.code === 'Space' || event.code === 'KeyR')) {
     event.preventDefault();
     reset(true);
@@ -2805,13 +3722,17 @@ window.addEventListener('keydown', event => {
     if (!event.repeat && state.mode === 'playing') switchActivePlayer();
     return;
   }
-  if (event.code === 'KeyF' || event.code === 'ArrowDown') {
+  if (event.code === 'KeyF' || event.code === 'ArrowDown' || event.code === 'KeyS') {
     event.preventDefault();
     if (state.mode !== 'playing') return;
     state.started = true;
+    if (event.code === 'KeyS') {
+      keysHeld.add('KeyS');
+      return;
+    }
     if (controlMode === 'single') {
-      if (activePlayer === 0 && !event.repeat) startBoost();
-      else if (activePlayer === 1) keysHeld.add(event.code);
+      if (activePlayer === 0 && event.code === 'KeyF' && !event.repeat) startBoost();
+      else if (activePlayer === 1 || level.noBoost) keysHeld.add(event.code);
     } else {
       if (event.code === 'ArrowDown') keysHeld.add(event.code);
       if (event.code === 'KeyF' && !event.repeat) startBoost();
@@ -2873,9 +3794,9 @@ function applyTouchAction(pointerId, action) {
   } else if (action === 'p2-jump') {
     triggerJump(1);
   } else if (action === 'p1-skill') {
-    startBoost();
+    if (!level.noBoost) startBoost();
   } else if (action === 'single-skill' && activePlayer === 0) {
-    startBoost();
+    if (!level.noBoost) startBoost();
   }
 }
 
@@ -2887,14 +3808,36 @@ function releasePointer(pointerId) {
   }
 }
 
-// Nuclear anti-selection & anti-mistap shield across mobile browsers
-for (const evName of ['contextmenu', 'selectstart', 'dragstart']) {
+// Nuclear anti-selection, anti-mistap & anti-zoom shield across mobile browsers
+for (const evName of ['contextmenu', 'selectstart', 'dragstart', 'dblclick']) {
   document.addEventListener(evName, event => {
     if (event.target?.closest?.('.stage') || event.target === document.body) {
       event.preventDefault();
     }
   }, true);
 }
+for (const evName of ['gesturestart', 'gesturechange', 'gestureend']) {
+  document.addEventListener(evName, event => {
+    event.preventDefault();
+  }, { passive: false });
+}
+document.addEventListener('touchmove', event => {
+  if (event.touches.length > 1 && !event.target?.closest?.('select')) {
+    event.preventDefault();
+  }
+}, { passive: false });
+let lastTouchEndAt = 0;
+document.addEventListener('touchend', event => {
+  const now = Date.now();
+  if (
+    event.touches.length === 0 &&
+    now - lastTouchEndAt <= 350 &&
+    !event.target?.closest?.('button, select, a, input, textarea')
+  ) {
+    event.preventDefault();
+  }
+  lastTouchEndAt = now;
+}, { passive: false });
 document.addEventListener('selectionchange', () => {
   if (touchActive.size > 0 || document.body.classList.contains('touch-ui') || isCoarsePointer) {
     window.getSelection?.()?.removeAllRanges?.();
@@ -2906,6 +3849,9 @@ canvas.addEventListener('touchstart', event => {
   event.preventDefault();
 }, { passive: false });
 canvas.addEventListener('touchmove', event => {
+  event.preventDefault();
+}, { passive: false });
+canvas.addEventListener('touchend', event => {
   event.preventDefault();
 }, { passive: false });
 
@@ -2977,6 +3923,10 @@ ui['level-select'].addEventListener('change', event => {
   selectLevel(Number(event.target.value));
   event.target.blur();
 });
+ui['skin-toggle'].addEventListener('click', () => {
+  unlockAudio();
+  cycleSkin();
+});
 ui['mode-toggle'].addEventListener('click', () => {
   unlockAudio();
   setControlMode(controlMode === 'single' ? 'dual' : 'single');
@@ -3008,7 +3958,7 @@ ui['card-p2'].addEventListener('click', () => {
 ui['overlay-share'].addEventListener('click', async () => {
   unlockAudio();
   const s = getCampaignSummary();
-  const text = `我在《奶娃与丢你老母》拿下 ${s.totalStars}/${s.maxStars} ★（称号：${s.rankTitle}，总最佳 ${formatTime(s.totalBestTime)}）！来挑战我的纪录：https://naiwa.dawanghua.ccwu.cc/`;
+  const text = `我在《${currentSkin.gameTitle}》拿下 ${s.totalStars}/${s.maxStars} ★（称号：${s.rankTitle}，总最佳 ${formatTime(s.totalBestTime)}）！来挑战我的纪录：https://naiwa.dawanghua.ccwu.cc/`;
   let copied = false;
   try {
     if (navigator.clipboard?.writeText) {
@@ -3043,19 +3993,24 @@ syncControlModeUI();
 refreshLevelOptions();
 const requestedLevel = Number(queryParams.get('level')) - 1;
 selectLevel(levels[requestedLevel] ? requestedLevel : 0);
+applySkin(currentSkin.id, false);
 syncCanvasViewport();
 requestAnimationFrame(syncCanvasViewport);
 
 let previous;
 let lag = 0;
 function frame(timestamp) {
-  if (previous !== undefined) lag += Math.min((timestamp - previous) / 1000, .07);
-  previous = timestamp;
-  while (lag >= STEP) {
-    update(STEP);
-    lag -= STEP;
-  }
-  render();
   requestAnimationFrame(frame);
+  try {
+    if (previous !== undefined) lag += Math.min((timestamp - previous) / 1000, .07);
+    previous = timestamp;
+    while (lag >= STEP) {
+      update(STEP);
+      lag -= STEP;
+    }
+    render();
+  } catch (err) {
+    console.error('Frame error:', err);
+  }
 }
 requestAnimationFrame(frame);
