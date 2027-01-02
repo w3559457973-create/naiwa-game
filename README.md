@@ -6,9 +6,21 @@
 
 奶娃靠放屁推进飞上高台，小狗「丢你老母」钻进矮洞踩住踏板。等奶娃拉下拉杆锁住闸门，小狗才能松脚。第一关学会了这套配合，到了古塔，就轮到奶娃站着别动了。
 
-[操作说明](#操作说明) · [挑选关卡](#挑选关卡) · [本地运行](#本地运行)
+[角色换肤](#角色换肤) · [操作说明](#操作说明) · [挑选关卡](#挑选关卡) · [本地运行](#本地运行)
 
 [![第一关地下水闸实机画面，奶娃和小狗从左侧出发，右侧是上下两道出口](docs/screenshots/water.jpg)](https://naiwa.dawanghua.ccwu.cc/?level=1)
+
+## 角色换肤
+
+点击游戏右上角的 **「换肤」** 或按 <kbd>K</kbd>，就能在闯关途中给两名角色一起换装。角色头像、技能特效和搭档的语音都会跟着变，操作方式和关卡进度保持不变。
+
+| 奶娃与丢你老母 | 灭霸与小浣熊 |
+| :---: | :---: |
+| <img src="assets/naiwa.webp" height="80" alt="奶娃"> <img src="assets/dog.webp" height="80" alt="丢你老母"> | <img src="assets/thanos.webp" height="80" alt="灭霸"> <img src="assets/raccoon-portrait.webp" height="80" alt="小浣熊"> |
+| 奶娃大笑后放屁起飞，小狗在旁边接话。 | 灭霸打个响指，六色火花随之炸开，小浣熊立刻回嘴。 |
+| [用经典皮肤开玩](https://naiwa.dawanghua.ccwu.cc/?skin=classic) | [用灭霸与小浣熊开玩](https://naiwa.dawanghua.ccwu.cc/?skin=thanos-raccoon) |
+
+浏览器会记住上次选择的皮肤。想让朋友直接体验某一套，复制表格里对应的试玩链接即可。
 
 ## 操作说明
 
